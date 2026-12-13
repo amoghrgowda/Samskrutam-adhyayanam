@@ -152,5 +152,16 @@
     "meaning_kannada": "ಸೂರ್ಯ / ರವಿ",
     "example_kannada": "ಪ್ರಾತಃಕಾಲೇ ಪೂರ್ವದಿಶಿ ಸೂರ್ಯಃ ಉದೇತಿ।",
     "is_favorite": false
+  },
+  {
+    "id": 15,
+    "word_devanagari": "पश्यति",
+    "meaning_english": "sees, is seeing",
+    "example_devanagari": "संजयो वानरं पश्यति",
+    "example_meaning": "Sanjaya sees a monkey",
+    "word_kannada": "ಪಶ್ಯತಿ",
+    "meaning_kannada": "ಅವಲೋಕಿಸು / ನೋಡು",
+    "example_kannada": "ಸಂಜಯೋ ವಾನರಂ ಪಶ್ಯತಿ",
+    "is_favorite": false
   }
 ]
