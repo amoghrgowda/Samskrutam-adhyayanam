@@ -14,13 +14,13 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
   const { app, baseUrl } = await startTestServer();
   t.after(() => app.close());
 
-  // 1. Health & initial seeded dataset
+  // 1. Health & initial seeded dataset (0 default favorites)
   const healthRes = await fetch(`${baseUrl}/api/health`);
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
   assert.equal(health.stats.total, 14);
-  assert.equal(health.stats.favorites, 3);
+  assert.equal(health.stats.favorites, 0);
 
   // 2. Alphabetical list in Sanskrit Varnamala order
   const listRes = await fetch(`${baseUrl}/api/phrases?sort=sanskrit`);
@@ -28,6 +28,7 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
   const listData = await listRes.json();
   assert.equal(listData.phrases.length, 14);
   assert.equal(listData.phrases[0].word_devanagari, 'अग्निः');
+  assert.ok(listData.phrases[0].example_meaning.length > 0);
   assert.equal(listData.phrases[listData.phrases.length - 1].word_devanagari, 'सूर्यः');
 
   // 3. Validation rejects incomplete phrase
@@ -40,11 +41,12 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
   const badBody = await badCreate.json();
   assert.match(badBody.error, /Missing required fields/);
 
-  // 4. Create new phrase with all 6 required fields
+  // 4. Create new phrase with all 7 required fields (including example_meaning)
   const newPayload = {
     word_devanagari: 'आकाशः',
     meaning_english: 'Sky / Space',
     example_devanagari: 'निर्मले आकाशे नक्षत्राणि शोभन्ते।',
+    example_meaning: 'Stars shine brightly in the clear sky.',
     word_kannada: 'ಆಕಾಶಃ',
     meaning_kannada: 'ಆಕಾಶ / ಗಗನ',
     example_kannada: 'ನಿರ್ಮಲೇ ಆಕಾಶೇ ನಕ್ಷತ್ರಾಣಿ ಶೋಭಂತೇ।',
@@ -60,6 +62,7 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
   const createdData = await createRes.json();
   const createdId = createdData.phrase.id;
   assert.equal(createdData.phrase.word_devanagari, 'आकाशः');
+  assert.equal(createdData.phrase.example_meaning, 'Stars shine brightly in the clear sky.');
   assert.equal(createdData.phrase.word_kannada, 'ಆಕಾಶಃ');
   assert.equal(createdData.phrase.is_favorite, false);
   assert.equal(createdData.stats.total, 15);
@@ -72,7 +75,7 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
   const anandaIdx = words.indexOf('आनन्दः');
   assert.ok(akashaIdx !== -1 && anandaIdx !== -1 && akashaIdx < anandaIdx);
 
-  // 5. Toggle favorite on newly added phrase
+  // 5. Toggle favorite on newly added phrase and an existing phrase
   const favRes = await fetch(`${baseUrl}/api/phrases/${createdId}/favorite`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -81,12 +84,18 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
   assert.equal(favRes.status, 200);
   const favData = await favRes.json();
   assert.equal(favData.phrase.is_favorite, true);
-  assert.equal(favData.stats.favorites, 4);
+  assert.equal(favData.stats.favorites, 1);
+
+  await fetch(`${baseUrl}/api/phrases/1/favorite`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
 
   // Filter favorites only
   const favListRes = await fetch(`${baseUrl}/api/phrases?favorites=1`);
   const favListData = await favListRes.json();
-  assert.equal(favListData.phrases.length, 4);
+  assert.equal(favListData.phrases.length, 2);
   assert.ok(favListData.phrases.some((p) => p.id === createdId));
 
   // 6. Random flashcard endpoint excludes given ID & honors favorites filter

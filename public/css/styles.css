@@ -667,6 +667,13 @@ textarea.input {
   color: var(--ink-secondary);
 }
 
+.example-meaning {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
 .card-footer-actions {
   display: flex;
   align-items: center;
@@ -886,6 +893,13 @@ kbd {
   margin: 0;
   font-size: 0.94rem;
   color: var(--ink-secondary);
+}
+
+.dir-ex-meaning {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  font-style: italic;
 }
 
 .dir-card-actions {
@@ -1195,6 +1209,11 @@ kbd {
 .preview-sub {
   color: var(--ink-secondary);
   font-size: 0.88rem;
+}
+
+.preview-meaning {
+  font-style: italic;
+  color: var(--ink-muted);
 }
 
 .manage-head {

@@ -82,6 +82,7 @@ const el = {
   fcMeaningKan: document.getElementById('fc-meaning-kannada'),
   fcExampleDev: document.getElementById('fc-example-devanagari'),
   fcExampleKan: document.getElementById('fc-example-kannada'),
+  fcExampleMeaning: document.getElementById('fc-example-meaning'),
   favBtnFront: document.getElementById('card-fav-front'),
   favBtnBack: document.getElementById('card-fav-back'),
   btnCardEdit: document.getElementById('btn-card-edit'),
@@ -120,6 +121,7 @@ const el = {
   inputWordDev: document.getElementById('input-word-dev'),
   inputMeaningEn: document.getElementById('input-meaning-en'),
   inputExampleDev: document.getElementById('input-example-dev'),
+  inputExampleMeaning: document.getElementById('input-example-meaning'),
   inputWordKan: document.getElementById('input-word-kan'),
   inputMeaningKan: document.getElementById('input-meaning-kan'),
   inputExampleKan: document.getElementById('input-example-kan'),
@@ -135,6 +137,7 @@ const el = {
   prevMeaningKan: document.getElementById('prev-meaning-kan'),
   prevExampleDev: document.getElementById('prev-example-dev'),
   prevExampleKan: document.getElementById('prev-example-kan'),
+  prevExampleMeaning: document.getElementById('prev-example-meaning'),
   manageCount: document.getElementById('manage-count'),
   manageSearch: document.getElementById('manage-search'),
   manageList: document.getElementById('manage-list'),
@@ -292,6 +295,7 @@ function renderFlashcardView() {
   el.fcMeaningKan.textContent = card.meaning_kannada;
   el.fcExampleDev.textContent = card.example_devanagari;
   el.fcExampleKan.textContent = card.example_kannada;
+  el.fcExampleMeaning.textContent = card.example_meaning || '—';
 
   applyFavoriteButtonState(el.favBtnFront, card.is_favorite);
   applyFavoriteButtonState(el.favBtnBack, card.is_favorite);
@@ -323,6 +327,7 @@ function renderDirectoryView() {
         p.word_devanagari.toLowerCase().includes(q) ||
         p.meaning_english.toLowerCase().includes(q) ||
         p.example_devanagari.toLowerCase().includes(q) ||
+        p.example_meaning.toLowerCase().includes(q) ||
         p.word_kannada.toLowerCase().includes(q) ||
         p.meaning_kannada.toLowerCase().includes(q) ||
         p.example_kannada.toLowerCase().includes(q)
@@ -442,7 +447,10 @@ function renderDirectoryView() {
       const exKan = document.createElement('p');
       exKan.className = 'dir-ex-kan kannada';
       exKan.textContent = item.example_kannada;
-      examples.append(makeTag('Usage', 'script-tag-dev'), exDev, exKan);
+      const exMeaning = document.createElement('p');
+      exMeaning.className = 'dir-ex-meaning';
+      exMeaning.textContent = item.example_meaning || '';
+      examples.append(makeTag('Usage', 'script-tag-dev'), exDev, exKan, exMeaning);
 
       // Actions
       const actions = document.createElement('div');
@@ -479,6 +487,8 @@ function updateLivePreview() {
     el.inputExampleDev.value.trim() || 'अहं प्रतिदिनं पुस्तकं पठामि।';
   el.prevExampleKan.textContent =
     el.inputExampleKan.value.trim() || 'ಅಹಂ ಪ್ರತಿದಿನಂ ಪುಸ್ತಕಂ ಪಠಾಮಿ।';
+  el.prevExampleMeaning.textContent =
+    el.inputExampleMeaning.value.trim() || 'I read a Sanskrit book every day.';
 }
 
 function renderManageList() {
@@ -616,6 +626,7 @@ function startEditingPhrase(phrase) {
   el.inputWordDev.value = phrase.word_devanagari;
   el.inputMeaningEn.value = phrase.meaning_english;
   el.inputExampleDev.value = phrase.example_devanagari;
+  el.inputExampleMeaning.value = phrase.example_meaning || '';
   el.inputWordKan.value = phrase.word_kannada;
   el.inputMeaningKan.value = phrase.meaning_kannada;
   el.inputExampleKan.value = phrase.example_kannada;
@@ -852,6 +863,7 @@ async function handlePhraseSubmit(event) {
     word_devanagari: el.inputWordDev.value.trim(),
     meaning_english: el.inputMeaningEn.value.trim(),
     example_devanagari: el.inputExampleDev.value.trim(),
+    example_meaning: el.inputExampleMeaning.value.trim(),
     word_kannada: el.inputWordKan.value.trim(),
     meaning_kannada: el.inputMeaningKan.value.trim(),
     example_kannada: el.inputExampleKan.value.trim(),
@@ -1140,6 +1152,7 @@ function bindEvents() {
   });
 
   el.inputMeaningEn.addEventListener('input', updateLivePreview);
+  el.inputExampleMeaning.addEventListener('input', updateLivePreview);
   el.inputMeaningKan.addEventListener('input', updateLivePreview);
 
   el.manageSearch.addEventListener('input', () => {

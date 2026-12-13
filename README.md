@@ -17,13 +17,14 @@ It runs seamlessly in **two modes**:
   - View every word added to the website grouped alphabetically in **Sanskrit Varnamala (`अ–ह`)**, **Kannada (`ಅ–ಹ`)**, or **English Meaning (`A–Z`)** order.
   - Includes quick-jump letter pills, live search across Devanagari/Kannada/English, a Favorites filter, inline favorite toggling, and one-click **Study Flashcard**.
 - **Admin Studio (`Admin Studio` tab)**
-  - Intuitive authoring form for all 6 required fields:
+  - Intuitive authoring form for all 7 required fields:
     1. Sanskrit Word / Phrase (Devanagari)
     2. Meaning of the Word
     3. Example Sentence / Usage (Devanagari)
-    4. Kannada Transliteration of Word
-    5. Kannada Meaning / Transliteration of Meaning
-    6. Kannada Transliteration of Example Sentence / Usage
+    4. Meaning of Example Sentence / Usage
+    5. Kannada Transliteration of Word
+    6. Kannada Meaning / Transliteration of Meaning
+    7. Kannada Transliteration of Example Sentence / Usage
   - Includes optional live **Auto-transliterate Devanagari → Kannada** assistance, a real-time **Live Flashcard Preview**, and inline **Edit / Favorite / Delete** management.
 
 ## Deploying on GitHub Pages (Free & Serverless)

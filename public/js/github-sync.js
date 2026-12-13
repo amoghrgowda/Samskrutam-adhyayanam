@@ -1,3 +1,5 @@
+import { validatePhraseFields } from '../shared/phrase-schema.js';
+
 /**
  * Helpers for running Samskrutham Adhyayanam on GitHub Pages:
  * - UTF-8 safe Base64 encoding/decoding for Devanagari & Kannada JSON
@@ -5,15 +7,6 @@
  * - Per-visitor localStorage favorites merging
  * - GitHub Contents API read/write with SHA conflict retry
  */
-
-const REQUIRED_FIELDS = [
-  ['word_devanagari', 'Sanskrit word (Devanagari)'],
-  ['meaning_english', 'Meaning of the word'],
-  ['example_devanagari', 'Example sentence/usage (Devanagari)'],
-  ['word_kannada', 'Kannada transliteration of the word'],
-  ['meaning_kannada', 'Kannada meaning / transliteration'],
-  ['example_kannada', 'Kannada transliteration of the example sentence'],
-];
 
 export function utf8ToBase64(text) {
   const bytes = new TextEncoder().encode(text);
@@ -60,24 +53,10 @@ export function detectGitHubPagesRepo(hostname = '', pathname = '/') {
 }
 
 export function validateClientPhrasePayload(payload) {
-  const cleaned = {};
-  const missing = [];
-
-  for (const [key, label] of REQUIRED_FIELDS) {
-    const raw = payload?.[key];
-    const val = typeof raw === 'string' ? raw.trim() : '';
-    if (!val) missing.push(label);
-    cleaned[key] = val;
-  }
-
-  if (missing.length > 0) {
-    throw new Error(`Missing required fields: ${missing.join(', ')}`);
-  }
-
+  const cleaned = validatePhraseFields(payload);
   if (payload?.is_favorite !== undefined) {
     cleaned.is_favorite = Boolean(payload.is_favorite);
   }
-
   return cleaned;
 }
 

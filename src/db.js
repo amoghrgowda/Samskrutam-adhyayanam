@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { validatePhraseFields } from '../public/shared/phrase-schema.js';
 import { sortPhrases } from '../public/shared/transliterate.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,15 +13,6 @@ function loadSeedPhrases() {
   return JSON.parse(raw);
 }
 
-const REQUIRED_FIELDS = [
-  ['word_devanagari', 'Sanskrit word (Devanagari)'],
-  ['meaning_english', 'Meaning of the word'],
-  ['example_devanagari', 'Example sentence/usage (Devanagari)'],
-  ['word_kannada', 'Kannada transliteration of the word'],
-  ['meaning_kannada', 'Kannada meaning / transliteration'],
-  ['example_kannada', 'Kannada transliteration of the example sentence'],
-];
-
 function serializeRow(row) {
   if (!row) return null;
   return {
@@ -28,6 +20,7 @@ function serializeRow(row) {
     word_devanagari: row.word_devanagari,
     meaning_english: row.meaning_english,
     example_devanagari: row.example_devanagari,
+    example_meaning: row.example_meaning || '',
     word_kannada: row.word_kannada,
     meaning_kannada: row.meaning_kannada,
     example_kannada: row.example_kannada,
@@ -42,31 +35,7 @@ function serializeRow(row) {
  * Throws an Error with `.status = 400` if required fields are missing or invalid.
  */
 export function validatePhraseInput(payload) {
-  if (!payload || typeof payload !== 'object') {
-    const err = new Error('Request body must be a JSON object.');
-    err.status = 400;
-    throw err;
-  }
-
-  const cleaned = {};
-  const missing = [];
-
-  for (const [key, label] of REQUIRED_FIELDS) {
-    const raw = payload[key];
-    const value = typeof raw === 'string' ? raw.trim() : '';
-    if (!value) {
-      missing.push(label);
-    }
-    cleaned[key] = value;
-  }
-
-  if (missing.length > 0) {
-    const err = new Error(`Missing required fields: ${missing.join(', ')}`);
-    err.status = 400;
-    err.missingFields = missing;
-    throw err;
-  }
-
+  const cleaned = validatePhraseFields(payload);
   cleaned.is_favorite = payload.is_favorite ? 1 : 0;
   return cleaned;
 }
@@ -91,6 +60,7 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
       word_devanagari TEXT NOT NULL,
       meaning_english TEXT NOT NULL,
       example_devanagari TEXT NOT NULL,
+      example_meaning TEXT NOT NULL DEFAULT '',
       word_kannada TEXT NOT NULL,
       meaning_kannada TEXT NOT NULL,
       example_kannada TEXT NOT NULL,
@@ -100,6 +70,17 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
     );
   `);
 
+  const columns = db.prepare('PRAGMA table_info(phrases)').all();
+  if (!columns.some((col) => col.name === 'example_meaning')) {
+    db.exec("ALTER TABLE phrases ADD COLUMN example_meaning TEXT NOT NULL DEFAULT '';");
+    const backfillStmt = db.prepare(
+      "UPDATE phrases SET example_meaning = ? WHERE word_devanagari = ? AND example_meaning = ''"
+    );
+    for (const item of loadSeedPhrases()) {
+      backfillStmt.run(item.example_meaning || '', item.word_devanagari);
+    }
+  }
+
   const countRow = db.prepare('SELECT COUNT(*) AS count FROM phrases').get();
   if (seed && countRow.count === 0) {
     const insertStmt = db.prepare(`
@@ -107,11 +88,12 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
         word_devanagari,
         meaning_english,
         example_devanagari,
+        example_meaning,
         word_kannada,
         meaning_kannada,
         example_kannada,
         is_favorite
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     db.exec('BEGIN');
@@ -121,6 +103,7 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
           item.word_devanagari,
           item.meaning_english,
           item.example_devanagari,
+          item.example_meaning || '',
           item.word_kannada,
           item.meaning_kannada,
           item.example_kannada,
@@ -141,11 +124,12 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
       word_devanagari,
       meaning_english,
       example_devanagari,
+      example_meaning,
       word_kannada,
       meaning_kannada,
       example_kannada,
       is_favorite
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const updatePhraseStmt = db.prepare(`
     UPDATE phrases
@@ -153,6 +137,7 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
       word_devanagari = ?,
       meaning_english = ?,
       example_devanagari = ?,
+      example_meaning = ?,
       word_kannada = ?,
       meaning_kannada = ?,
       example_kannada = ?,
@@ -181,6 +166,7 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
           item.word_devanagari.toLowerCase().includes(q) ||
           item.meaning_english.toLowerCase().includes(q) ||
           item.example_devanagari.toLowerCase().includes(q) ||
+          item.example_meaning.toLowerCase().includes(q) ||
           item.word_kannada.toLowerCase().includes(q) ||
           item.meaning_kannada.toLowerCase().includes(q) ||
           item.example_kannada.toLowerCase().includes(q)
@@ -216,6 +202,7 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
         cleaned.word_devanagari,
         cleaned.meaning_english,
         cleaned.example_devanagari,
+        cleaned.example_meaning,
         cleaned.word_kannada,
         cleaned.meaning_kannada,
         cleaned.example_kannada,
@@ -234,6 +221,7 @@ export function createDatabase(dbPath = path.resolve('data/samskrutham.db'), { s
         cleaned.word_devanagari,
         cleaned.meaning_english,
         cleaned.example_devanagari,
+        cleaned.example_meaning,
         cleaned.word_kannada,
         cleaned.meaning_kannada,
         cleaned.example_kannada,
