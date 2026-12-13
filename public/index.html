@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>संस्कृताध्ययनम् · Samskrutham Adhyayanam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&family=Noto+Serif+Kannada:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-emblem" aria-hidden="true">ॐ</div>
+          <div class="brand-text">
+            <h1 class="brand-title">
+              <span class="devanagari">संस्कृताध्ययनम्</span>
+              <span class="brand-subtitle">Samskrutham Adhyayanam</span>
+            </h1>
+            <p class="brand-tagline">Sanskrit Flashcards with Devanagari &amp; Kannada Transliteration</p>
+          </div>
+        </div>
+
+        <div class="header-meta">
+          <div class="stats-pill" aria-live="polite">
+            <span id="stat-total">0 Words</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span id="stat-favorites" class="stat-fav">★ 0 Favorites</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist" aria-label="Primary Views">
+        <button
+          type="button"
+          class="nav-tab is-active"
+          id="tab-flashcards"
+          role="tab"
+          aria-selected="true"
+          aria-controls="view-flashcards"
+          data-view="flashcards"
+        >
+          <span class="tab-icon" aria-hidden="true">❖</span>
+          <span>Random Flashcards</span>
+        </button>
+        <button
+          type="button"
+          class="nav-tab"
+          id="tab-directory"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-directory"
+          data-view="directory"
+        >
+          <span class="tab-icon" aria-hidden="true">अ–ह</span>
+          <span>Alphabetical Index</span>
+        </button>
+        <button
+          type="button"
+          class="nav-tab"
+          id="tab-admin"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-admin"
+          data-view="admin"
+        >
+          <span class="tab-icon" aria-hidden="true">＋</span>
+          <span>Admin Studio</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VIEW 1: RANDOM FLASHCARDS ==================== -->
+      <section
+        id="view-flashcards"
+        class="view-panel is-active"
+        role="tabpanel"
+        aria-labelledby="tab-flashcards"
+      >
+        <div class="toolbar flashcard-toolbar">
+          <div class="segmented-control" role="group" aria-label="Deck Filter">
+            <button type="button" class="seg-btn is-active" id="deck-filter-all" data-deck="all">
+              All Words (<span id="deck-count-all">0</span>)
+            </button>
+            <button type="button" class="seg-btn" id="deck-filter-fav" data-deck="favorites">
+              ★ Favorites (<span id="deck-count-fav">0</span>)
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <label class="toggle-chip" for="toggle-front-kannada">
+              <input type="checkbox" id="toggle-front-kannada" checked />
+              <span>Show Kannada on Front</span>
+            </label>
+            <span class="progress-badge" id="deck-progress">Card 0 of 0</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-reshuffle" title="Reshuffle deck">
+              ↻ Reshuffle
+            </button>
+          </div>
+        </div>
+
+        <div id="flashcard-stage" class="flashcard-stage">
+          <div
+            id="flashcard"
+            class="flashcard"
+            tabindex="0"
+            role="button"
+            aria-label="Flashcard — click or press Space to flip"
+          >
+            <div class="flashcard-inner">
+              <!-- FRONT FACE -->
+              <div class="flashcard-face flashcard-front">
+                <div class="card-header-row">
+                  <span class="card-label">Sanskrit Word / Phrase</span>
+                  <button
+                    type="button"
+                    class="fav-btn"
+                    id="card-fav-front"
+                    aria-label="Mark flashcard as favorite"
+                    aria-pressed="false"
+                    title="Toggle Favorite (F)"
+                  >
+                    <span class="fav-star" aria-hidden="true">☆</span>
+                    <span class="fav-label">Favorite</span>
+                  </button>
+                </div>
+
+                <div class="card-front-body">
+                  <div class="front-word devanagari" id="fc-word-devanagari">—</div>
+                  <div class="front-kannada-wrap" id="fc-front-kannada-wrap">
+                    <span class="script-tag">Kannada</span>
+                    <span class="front-kannada kannada" id="fc-word-kannada-front">—</span>
+                  </div>
+                </div>
+
+                <div class="card-footer-hint">
+                  <span>Click card or press <kbd>Space</kbd> to reveal meaning &amp; usage</span>
+                </div>
+              </div>
+
+              <!-- BACK FACE -->
+              <div class="flashcard-face flashcard-back">
+                <div class="card-header-row">
+                  <div class="back-word-pair">
+                    <span class="back-word-dev devanagari" id="fc-back-word-devanagari">—</span>
+                    <span class="back-word-sep" aria-hidden="true">·</span>
+                    <span class="back-word-kan kannada" id="fc-back-word-kannada">—</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="fav-btn"
+                    id="card-fav-back"
+                    aria-label="Mark flashcard as favorite"
+                    aria-pressed="false"
+                    title="Toggle Favorite (F)"
+                  >
+                    <span class="fav-star" aria-hidden="true">☆</span>
+                    <span class="fav-label">Favorite</span>
+                  </button>
+                </div>
+
+                <div class="card-back-grid">
+                  <div class="info-box">
+                    <div class="info-box-label">Meaning</div>
+                    <div class="meaning-english" id="fc-meaning-english">—</div>
+                    <div class="meaning-kannada-row">
+                      <span class="script-tag">Kannada</span>
+                      <span class="meaning-kannada kannada" id="fc-meaning-kannada">—</span>
+                    </div>
+                  </div>
+
+                  <div class="info-box info-box-example">
+                    <div class="info-box-label">Example Sentence / Usage</div>
+                    <div class="example-block">
+                      <span class="script-tag script-tag-dev">Devanagari</span>
+                      <p class="example-devanagari devanagari" id="fc-example-devanagari">—</p>
+                    </div>
+                    <div class="example-block">
+                      <span class="script-tag">Kannada Transliteration</span>
+                      <p class="example-kannada kannada" id="fc-example-kannada">—</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-footer-actions">
+                  <button type="button" class="link-btn" id="btn-card-edit">Edit in Admin</button>
+                  <span class="hint-text">Press <kbd>Space</kbd> to flip back</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flashcard-controls">
+            <button type="button" class="btn btn-secondary" id="btn-prev-card" title="Previous Card (Left Arrow)">
+              ← Previous
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-flip-card" title="Flip Card (Space)">
+              Flip Card
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-next-card" title="Next Random Card (Right Arrow / N)">
+              Next Random Card →
+            </button>
+          </div>
+
+          <p class="keyboard-legend">
+            Shortcuts: <kbd>Space</kbd> Flip · <kbd>←</kbd> / <kbd>→</kbd> Navigate Random Deck · <kbd>F</kbd> Favorite
+          </p>
+        </div>
+
+        <div id="flashcard-empty" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">☆</div>
+          <h2 id="flashcard-empty-title">No favorite flashcards yet</h2>
+          <p id="flashcard-empty-desc">
+            Star any word while studying or in the Alphabetical Index to build your personal Favorites deck.
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="btn-empty-show-all">Study All Words</button>
+            <button type="button" class="btn btn-secondary" id="btn-empty-open-admin">+ Add New Phrase</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ALPHABETICAL INDEX ==================== -->
+      <section
+        id="view-directory"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-directory"
+        hidden
+      >
+        <div class="directory-header">
+          <div>
+            <h2>Every Added Word — Alphabetical Order</h2>
+            <p class="section-subtitle">
+              Browse all <strong id="dir-total-count">0</strong> words and phrases in Sanskrit Varnamala, Kannada, or English order.
+            </p>
+          </div>
+
+          <div class="segmented-control" role="group" aria-label="Alphabetical Sort Order">
+            <button type="button" class="seg-btn is-active" data-sort="sanskrit">Sanskrit (अ–ह)</button>
+            <button type="button" class="seg-btn" data-sort="kannada">Kannada (ಅ–ಹ)</button>
+            <button type="button" class="seg-btn" data-sort="meaning">Meaning (A–Z)</button>
+          </div>
+        </div>
+
+        <div class="toolbar directory-toolbar">
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="dir-search"
+              class="input search-input"
+              placeholder="Search Devanagari, Kannada, or English meaning..."
+              aria-label="Search words and phrases"
+            />
+          </div>
+
+          <label class="toggle-chip" for="dir-favorites-only">
+            <input type="checkbox" id="dir-favorites-only" />
+            <span>★ Favorites Only</span>
+          </label>
+        </div>
+
+        <div id="alpha-jump-bar" class="alpha-jump-bar" aria-label="Alphabetical quick jump"></div>
+
+        <div id="directory-list" class="directory-list"></div>
+
+        <div id="directory-empty" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">अ</div>
+          <h2>No matching words found</h2>
+          <p>Try clearing your search filter or add a new Sanskrit phrase in Admin Studio.</p>
+          <button type="button" class="btn btn-secondary" id="btn-dir-reset">Reset Filters</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: ADMIN STUDIO ==================== -->
+      <section
+        id="view-admin"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-admin"
+        hidden
+      >
+        <div class="admin-layout">
+          <!-- Left: Intuitive Authoring Form -->
+          <div class="admin-form-card">
+            <div class="admin-card-head">
+              <div>
+                <h2 id="admin-form-title">Add New Sanskrit Phrase</h2>
+                <p class="section-subtitle">
+                  Enter the Devanagari word, meaning, usage, and Kannada transliterations below.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-cancel-edit">
+                Cancel Edit
+              </button>
+            </div>
+
+            <div id="gh-admin-panel" class="gh-panel hidden">
+              <div class="gh-panel-head">
+                <div>
+                  <h3 class="gh-title">GitHub Pages Publishing</h3>
+                  <p class="gh-subtitle">
+                    Connect a repository token once to publish new words directly to everyone.
+                  </p>
+                </div>
+                <span id="gh-status-pill" class="gh-status-pill is-disconnected">
+                  Not Connected
+                </span>
+              </div>
+
+              <div id="gh-config-fields" class="gh-grid">
+                <div class="field">
+                  <label for="gh-owner">GitHub Username / Owner</label>
+                  <input type="text" id="gh-owner" class="input input-sm" placeholder="e.g., your-username" />
+                </div>
+                <div class="field">
+                  <label for="gh-repo">Repository Name</label>
+                  <input type="text" id="gh-repo" class="input input-sm" placeholder="e.g., samskrutham-adhyayanam" />
+                </div>
+                <div class="field">
+                  <label for="gh-branch">Branch</label>
+                  <input type="text" id="gh-branch" class="input input-sm" value="main" placeholder="main" />
+                </div>
+                <div class="field">
+                  <label for="gh-token">Fine-Grained Personal Access Token</label>
+                  <input
+                    type="password"
+                    id="gh-token"
+                    class="input input-sm"
+                    placeholder="github_pat_..."
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div class="gh-actions-row">
+                <div class="gh-btn-group">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-gh-connect">
+                    Connect &amp; Sync
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-gh-disconnect">
+                    Disconnect Token
+                  </button>
+                </div>
+                <span class="gh-local-note">Stored only in this browser.</span>
+              </div>
+
+              <details class="gh-help-details">
+                <summary>How to get a safe 1-repository Admin token (30 seconds)</summary>
+                <ol>
+                  <li>Open GitHub → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>.</li>
+                  <li>Set <strong>Repository access</strong> to <em>Only select repositories</em> and choose this website's repository.</li>
+                  <li>Under <strong>Repository permissions</strong>, set <strong>Contents</strong> to <em>Read and write</em>, then generate and paste the token above.</li>
+                </ol>
+              </details>
+            </div>
+
+            <form id="phrase-form" novalidate>
+              <input type="hidden" id="editing-id" value="" />
+
+              <fieldset class="form-group-box">
+                <legend>1. Sanskrit (Devanagari) &amp; Meaning</legend>
+
+                <div class="field">
+                  <label for="input-word-dev">
+                    The New Word / Phrase (Devanagari) <span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="input-word-dev"
+                    name="word_devanagari"
+                    class="input devanagari input-lg"
+                    placeholder="e.g., पुस्तकम्"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="input-meaning-en">
+                    Meaning of the Word <span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="input-meaning-en"
+                    name="meaning_english"
+                    class="input"
+                    placeholder="e.g., Book"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="input-example-dev">
+                    Example Sentence / Usage in Devanagari <span class="req">*</span>
+                  </label>
+                  <textarea
+                    id="input-example-dev"
+                    name="example_devanagari"
+                    class="input devanagari"
+                    rows="2"
+                    placeholder="e.g., अहं प्रतिदिनं पुस्तकं पठामि।"
+                    required
+                  ></textarea>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-group-box">
+                <legend>2. Kannada Transliteration &amp; Meaning</legend>
+
+                <div class="translit-helper-bar">
+                  <label class="toggle-chip toggle-chip-sm" for="toggle-auto-translit">
+                    <input type="checkbox" id="toggle-auto-translit" checked />
+                    <span>Auto-transliterate script as I type</span>
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-auto-translit">
+                    ↻ Fill Kannada Script from Devanagari
+                  </button>
+                </div>
+
+                <div class="field">
+                  <label for="input-word-kan">
+                    Kannada Transliteration of Word <span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="input-word-kan"
+                    name="word_kannada"
+                    class="input kannada input-lg"
+                    placeholder="e.g., ಪುಸ್ತಕಮ್"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="input-meaning-kan">
+                    Kannada Meaning / Transliteration of Meaning <span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="input-meaning-kan"
+                    name="meaning_kannada"
+                    class="input kannada"
+                    placeholder="e.g., ಪುಸ್ತಕ / ಗ್ರಂಥ"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="input-example-kan">
+                    Kannada Transliteration of Example Sentence / Usage <span class="req">*</span>
+                  </label>
+                  <textarea
+                    id="input-example-kan"
+                    name="example_kannada"
+                    class="input kannada"
+                    rows="2"
+                    placeholder="e.g., ಅಹಂ ಪ್ರತಿದಿನಂ ಪುಸ್ತಕಂ ಪಠಾಮಿ।"
+                    required
+                  ></textarea>
+                </div>
+              </fieldset>
+
+              <div class="form-footer-row">
+                <label class="toggle-chip" for="input-is-favorite">
+                  <input type="checkbox" id="input-is-favorite" name="is_favorite" />
+                  <span>★ Mark as Favorite</span>
+                </label>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-secondary" id="btn-clear-form">Clear</button>
+                  <button type="submit" class="btn btn-primary" id="btn-submit-phrase">
+                    Save &amp; Add Phrase
+                  </button>
+                </div>
+              </div>
+
+              <div id="form-feedback" class="form-feedback hidden" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <!-- Right: Live Preview + Existing Phrases Manager -->
+          <div class="admin-side-col">
+            <div class="preview-panel">
+              <div class="preview-head">
+                <h3>Live Flashcard Preview</h3>
+                <span class="preview-badge">Updates as you type</span>
+              </div>
+              <div class="preview-card">
+                <div class="preview-front">
+                  <div class="preview-word devanagari" id="prev-word-dev">पुस्तकम्</div>
+                  <div class="preview-kan kannada" id="prev-word-kan">ಪುಸ್ತಕಮ್</div>
+                </div>
+                <div class="preview-divider"></div>
+                <div class="preview-back">
+                  <div class="preview-row">
+                    <span class="preview-key">Meaning</span>
+                    <span id="prev-meaning-en">Book</span>
+                    <span class="kannada preview-sub" id="prev-meaning-kan">ಪುಸ್ತಕ / ಗ್ರಂಥ</span>
+                  </div>
+                  <div class="preview-row">
+                    <span class="preview-key">Example Usage</span>
+                    <span class="devanagari" id="prev-example-dev">अहं प्रतिदिनं पुस्तकं पठामि।</span>
+                    <span class="kannada preview-sub" id="prev-example-kan">ಅಹಂ ಪ್ರತಿದಿನಂ ಪುಸ್ತಕಂ ಪಠಾಮಿ।</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="manage-panel">
+              <div class="manage-head">
+                <h3>Manage Added Phrases (<span id="manage-count">0</span>)</h3>
+                <input
+                  type="search"
+                  id="manage-search"
+                  class="input input-sm"
+                  placeholder="Filter list..."
+                  aria-label="Filter managed phrases"
+                />
+              </div>
+              <div id="manage-list" class="manage-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

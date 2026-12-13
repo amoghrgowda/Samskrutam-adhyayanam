@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "word_devanagari": "अग्निः",
+    "meaning_english": "Fire",
+    "example_devanagari": "यज्ञे अग्निः प्रज्वलति।",
+    "word_kannada": "ಅಗ್ನಿಃ",
+    "meaning_kannada": "ಬೆಂಕಿ / ಅಗ್ನಿ",
+    "example_kannada": "ಯಜ್ಞೇ ಅಗ್ನಿಃ ಪ್ರಜ್ವಲತಿ।",
+    "is_favorite": false
+  },
+  {
+    "id": 2,
+    "word_devanagari": "अभ्यासः",
+    "meaning_english": "Practice / Repeated study",
+    "example_devanagari": "नित्यम् अभ्यासेन विद्या वर्धते।",
+    "word_kannada": "ಅಭ್ಯಾಸಃ",
+    "meaning_kannada": "ಅಭ್ಯಾಸ / ಸತತ ಪ್ರಯತ್ನ",
+    "example_kannada": "ನಿತ್ಯಮ್ ಅಭ್ಯಾಸೇನ ವಿದ್ಯಾ ವರ್ಧತೇ।",
+    "is_favorite": false
+  },
+  {
+    "id": 3,
+    "word_devanagari": "आनन्दः",
+    "meaning_english": "Joy / Bliss",
+    "example_devanagari": "मित्रेण सह मेलनेन मनसि आनन्दः जायते।",
+    "word_kannada": "ಆನಂದಃ",
+    "meaning_kannada": "ಸಂತೋಷ / ಆನಂದ",
+    "example_kannada": "ಮಿತ್ರೇಣ ಸಹ ಮೇಲನೇನ ಮನಸಿ ಆನಂದಃ ಜಾಯತೇ।",
+    "is_favorite": false
+  },
+  {
+    "id": 4,
+    "word_devanagari": "करुणा",
+    "meaning_english": "Compassion / Kindness",
+    "example_devanagari": "सर्वेषु प्राणिषु करुणा भवतु।",
+    "word_kannada": "ಕರುಣಾ",
+    "meaning_kannada": "ದಯೆ / ಕರುಣೆ",
+    "example_kannada": "ಸರ್ವೇಷು ಪ್ರಾಣಿಷು ಕರುಣಾ ಭವತು।",
+    "is_favorite": false
+  },
+  {
+    "id": 5,
+    "word_devanagari": "जलम्",
+    "meaning_english": "Water",
+    "example_devanagari": "कृपया स्वच्छं जलं ददातु।",
+    "word_kannada": "ಜಲಮ್",
+    "meaning_kannada": "ನೀರು / ಜಲ",
+    "example_kannada": "ಕೃಪಯಾ ಸ್ವಚ್ಛಂ ಜಲಂ ದದಾತು।",
+    "is_favorite": false
+  },
+  {
+    "id": 6,
+    "word_devanagari": "धन्यवादः",
+    "meaning_english": "Thank you / Gratitude",
+    "example_devanagari": "भवतः साहाय्याय बहु धन्यवादः।",
+    "word_kannada": "ಧನ್ಯವಾದಃ",
+    "meaning_kannada": "ಧನ್ಯವಾದಗಳು / ಕೃತಜ್ಞತೆ",
+    "example_kannada": "ಭವತಃ ಸಾಹಾಯ್ಯಾಯ ಬಹು ಧನ್ಯವಾದಃ।",
+    "is_favorite": false
+  },
+  {
+    "id": 7,
+    "word_devanagari": "नमस्ते",
+    "meaning_english": "Hello / Respectful greeting",
+    "example_devanagari": "नमस्ते मित्र, अद्य कथम् अस्ति?",
+    "word_kannada": "ನಮಸ್ತೇ",
+    "meaning_kannada": "ನಮಸ್ಕಾರ / ವಂದನೆ",
+    "example_kannada": "ನಮಸ್ತೇ ಮಿತ್ರ, ಅದ್ಯ ಕಥಮ್ ಅಸ್ತಿ?",
+    "is_favorite": true
+  },
+  {
+    "id": 8,
+    "word_devanagari": "पुस्तकम्",
+    "meaning_english": "Book",
+    "example_devanagari": "अहं प्रतिदिनं संस्कृतपुस्तकं पठामि।",
+    "word_kannada": "ಪುಸ್ತಕಮ್",
+    "meaning_kannada": "ಪುಸ್ತಕ / ಗ್ರಂಥ",
+    "example_kannada": "ಅಹಂ ಪ್ರತಿದಿನಂ ಸಂಸ್ಕೃತಪುಸ್ತಕಂ ಪಠಾಮಿ।",
+    "is_favorite": false
+  },
+  {
+    "id": 9,
+    "word_devanagari": "प्रभातम्",
+    "meaning_english": "Morning / Dawn",
+    "example_devanagari": "प्रभाते सूर्यस्य दर्शनं शुभम् अस्ति।",
+    "word_kannada": "ಪ್ರಭಾತಮ್",
+    "meaning_kannada": "ಬೆಳಿಗ್ಗೆ / ಪ್ರಾತಃಕಾಲ",
+    "example_kannada": "ಪ್ರಭಾತೇ ಸೂರ್ಯಸ್ಯ ದರ್ಶನಂ ಶುಭಮ್ ಅಸ್ತಿ।",
+    "is_favorite": false
+  },
+  {
+    "id": 10,
+    "word_devanagari": "मित्रम्",
+    "meaning_english": "Friend",
+    "example_devanagari": "सत्यं वदति यः, सः उत्तमं मित्रम्।",
+    "word_kannada": "ಮಿತ್ರಮ್",
+    "meaning_kannada": "ಗೆಳೆಯ / ಸ್ನೇಹಿತ",
+    "example_kannada": "ಸತ್ಯಂ ವದತಿ ಯಃ, ಸಃ ಉತ್ತಮಂ ಮಿತ್ರಮ್।",
+    "is_favorite": false
+  },
+  {
+    "id": 11,
+    "word_devanagari": "विद्या",
+    "meaning_english": "Knowledge / Learning",
+    "example_devanagari": "विद्या विनयेन शोभते।",
+    "word_kannada": "ವಿದ್ಯಾ",
+    "meaning_kannada": "ವಿದ್ಯೆ / ಜ್ಞಾನ",
+    "example_kannada": "ವಿದ್ಯಾ ವಿನಯೇನ ಶೋಭತೇ।",
+    "is_favorite": true
+  },
+  {
+    "id": 12,
+    "word_devanagari": "शुभं भवतु",
+    "meaning_english": "May all be well / Good wishes",
+    "example_devanagari": "तव नूतनं कार्यं शुभं भवतु।",
+    "word_kannada": "ಶುಭಂ ಭವತು",
+    "meaning_kannada": "ಶುಭವಾಗಲಿ / ಮಂಗಳವಾಗಲಿ",
+    "example_kannada": "ತವ ನೂತನಂ ಕಾರ್ಯಂ ಶುಭಂ ಭವತು।",
+    "is_favorite": true
+  },
+  {
+    "id": 13,
+    "word_devanagari": "शान्तिः",
+    "meaning_english": "Peace / Tranquility",
+    "example_devanagari": "ध्यानस्य अभ्यासेन मनसि शान्तिः तिष्ठति।",
+    "word_kannada": "ಶಾಂತಿಃ",
+    "meaning_kannada": "ಶಾಂತಿ / ನೆಮ್ಮದಿ",
+    "example_kannada": "ಧ್ಯಾನಸ್ಯ ಅಭ್ಯಾಸೇನ ಮನಸಿ ಶಾಂತಿಃ ತಿಷ್ಠತಿ।",
+    "is_favorite": false
+  },
+  {
+    "id": 14,
+    "word_devanagari": "सूर्यः",
+    "meaning_english": "The Sun",
+    "example_devanagari": "प्रातःकाले पूर्वदिशि सूर्यः उदेति।",
+    "word_kannada": "ಸೂರ್ಯಃ",
+    "meaning_kannada": "ಸೂರ್ಯ / ರವಿ",
+    "example_kannada": "ಪ್ರಾತಃಕಾಲೇ ಪೂರ್ವದಿಶಿ ಸೂರ್ಯಃ ಉದೇತಿ।",
+    "is_favorite": false
+  }
+]
