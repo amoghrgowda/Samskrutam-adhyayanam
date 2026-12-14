@@ -358,6 +358,17 @@ body {
   background: rgba(180, 35, 24, 0.08);
 }
 
+.btn-gold-outline {
+  background: var(--bg-gold-soft);
+  color: #8b5800;
+  border-color: rgba(198, 134, 22, 0.45);
+}
+
+.btn-gold-outline:hover {
+  background: #f6e3b6;
+  border-color: var(--gold-active);
+}
+
 .link-btn {
   appearance: none;
   border: none;
@@ -1214,6 +1225,79 @@ kbd {
 .preview-meaning {
   font-style: italic;
   color: var(--ink-muted);
+}
+
+/* ==================== RANDOM SENTENCES TAB ==================== */
+.sentence-prompt-meaning {
+  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.38;
+  max-width: 620px;
+}
+
+.sentence-prompt-devanagari {
+  font-size: clamp(1.6rem, 3.6vw, 2.35rem);
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.45;
+  max-width: 640px;
+}
+
+.sentence-hint-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sentence-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: var(--bg-gold-soft);
+  border: 1px solid rgba(198, 134, 22, 0.35);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #7c4f00;
+}
+
+.sentence-answer-dev {
+  margin: 0;
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.sentence-answer-kan {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.sentence-root-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.sentence-root-row .back-word-dev {
+  font-size: 1.18rem;
+}
+
+.sentence-root-row .back-word-kan {
+  font-size: 1.02rem;
+}
+
+.sentence-root-meaning {
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .manage-head {

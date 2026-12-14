@@ -16,6 +16,9 @@ It runs seamlessly in **two modes**:
 - **Alphabetical Index (`Alphabetical Index` tab)**
   - View every word added to the website grouped alphabetically in **Sanskrit Varnamala (`अ–ह`)**, **Kannada (`ಅ–ಹ`)**, or **English Meaning (`A–Z`)** order.
   - Includes quick-jump letter pills, live search across Devanagari/Kannada/English, a Favorites filter, inline favorite toggling, and one-click **Study Flashcard**.
+- **Random Sentences (`Random Sentences` tab)**
+  - Dedicated active-recall sentence revision tab defaulting to **Meaning → Sanskrit** (*"How do you say this in Sanskrit?"*) alongside a **Sanskrit → Meaning** reading mode toggle.
+  - Includes an optional **Show Word Hint** button, **↻ Practice Again Soon** re-queueing for tricky sentences, **★ Favorites** filtering, and keyboard shortcuts.
 - **Admin Studio (`Admin Studio` tab)**
   - Intuitive authoring form for all 7 required fields:
     1. Sanskrit Word / Phrase (Devanagari)

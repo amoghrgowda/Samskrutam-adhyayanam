@@ -4,6 +4,16 @@ import {
   sortPhrases,
 } from '../shared/transliterate.js';
 import {
+  advanceDeck,
+  createDeckState,
+  fisherYatesShuffle,
+  getCurrentDeckPhrase,
+  rebuildDeck,
+  requeueCurrentCardSoon,
+  stepBackDeck,
+  syncDeckWithPhrases,
+} from './deck.js';
+import {
   detectGitHubPagesRepo,
   fetchRepoPhrasesFromGitHub,
   mergeFavoritesWithOverrides,
@@ -32,12 +42,15 @@ const state = {
   stats: { total: 0, favorites: 0 },
   activeView: 'flashcards',
 
-  // Flashcard deck state
-  deckMode: 'all', // 'all' | 'favorites'
-  deckOrder: [],
-  deckIndex: 0,
-  isFlipped: false,
+  // Word Flashcard deck state
+  wordDeck: createDeckState(),
   showFrontKannada: true,
+
+  // Sentence Revision deck state
+  sentenceDeck: createDeckState(),
+  sentencePromptMode: 'meaning-to-sanskrit', // 'meaning-to-sanskrit' | 'sanskrit-to-meaning'
+  sentenceShowFrontKannada: true,
+  sentenceHintVisible: false,
 
   // Directory state
   dirSort: 'sanskrit', // 'sanskrit' | 'kannada' | 'meaning'
@@ -61,6 +74,7 @@ const el = {
     flashcards: document.getElementById('view-flashcards'),
     directory: document.getElementById('view-directory'),
     admin: document.getElementById('view-admin'),
+    sentences: document.getElementById('view-sentences'),
   },
 
   // Flashcard controls & card
@@ -142,6 +156,47 @@ const el = {
   manageSearch: document.getElementById('manage-search'),
   manageList: document.getElementById('manage-list'),
 
+  // Random Sentences tab
+  sentFilterAll: document.getElementById('sent-filter-all'),
+  sentFilterFav: document.getElementById('sent-filter-fav'),
+  sentCountAll: document.getElementById('sent-count-all'),
+  sentCountFav: document.getElementById('sent-count-fav'),
+  sentModeRecall: document.getElementById('sent-mode-recall'),
+  sentModeRead: document.getElementById('sent-mode-read'),
+  sentKannadaToggleWrap: document.getElementById('sent-kannada-toggle-wrap'),
+  toggleSentFrontKannada: document.getElementById('toggle-sent-front-kannada'),
+  sentProgress: document.getElementById('sent-progress'),
+  btnSentReshuffle: document.getElementById('btn-sent-reshuffle'),
+  sentenceStage: document.getElementById('sentence-stage'),
+  sentenceCard: document.getElementById('sentence-card'),
+  scFrontLabel: document.getElementById('sc-front-label'),
+  scFavFront: document.getElementById('sc-fav-front'),
+  scFavBack: document.getElementById('sc-fav-back'),
+  scFrontMain: document.getElementById('sc-front-main'),
+  scFrontKannadaWrap: document.getElementById('sc-front-kannada-wrap'),
+  scFrontKannada: document.getElementById('sc-front-kannada'),
+  scFrontHintWrap: document.getElementById('sc-front-hint-wrap'),
+  btnSentHint: document.getElementById('btn-sent-hint'),
+  scFrontHintText: document.getElementById('sc-front-hint-text'),
+  scFrontFooter: document.getElementById('sc-front-footer'),
+  scBackExampleDev: document.getElementById('sc-back-example-dev'),
+  scBackExampleKan: document.getElementById('sc-back-example-kan'),
+  scBackExampleMeaning: document.getElementById('sc-back-example-meaning'),
+  scBackWordDev: document.getElementById('sc-back-word-dev'),
+  scBackWordKan: document.getElementById('sc-back-word-kan'),
+  scBackMeaningEn: document.getElementById('sc-back-meaning-en'),
+  scBackMeaningKan: document.getElementById('sc-back-meaning-kan'),
+  btnScEdit: document.getElementById('btn-sc-edit'),
+  btnSentPrev: document.getElementById('btn-sent-prev'),
+  btnSentFlip: document.getElementById('btn-sent-flip'),
+  btnSentRequeue: document.getElementById('btn-sent-requeue'),
+  btnSentNext: document.getElementById('btn-sent-next'),
+  sentenceEmpty: document.getElementById('sentence-empty'),
+  sentEmptyTitle: document.getElementById('sent-empty-title'),
+  sentEmptyDesc: document.getElementById('sent-empty-desc'),
+  btnSentEmptyAll: document.getElementById('btn-sent-empty-all'),
+  btnSentEmptyAdmin: document.getElementById('btn-sent-empty-admin'),
+
   toast: document.getElementById('toast'),
 };
 
@@ -168,74 +223,15 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
-function fisherYatesShuffle(items, avoidFirstId = null) {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  if (arr.length > 1 && avoidFirstId !== null && arr[0] === avoidFirstId) {
-    const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
-    [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
-  }
-  return arr;
-}
-
-function getPoolPhrases(deckMode = state.deckMode) {
-  if (deckMode === 'favorites') {
-    return state.allPhrases.filter((p) => p.is_favorite);
-  }
-  return state.allPhrases;
-}
-
-function rebuildDeck({ preserveCurrentId = null, resetIndex = true } = {}) {
-  const poolIds = getPoolPhrases().map((p) => p.id);
-  state.deckOrder = fisherYatesShuffle(poolIds);
-
-  if (preserveCurrentId !== null && state.deckOrder.includes(preserveCurrentId)) {
-    const idx = state.deckOrder.indexOf(preserveCurrentId);
-    [state.deckOrder[0], state.deckOrder[idx]] = [state.deckOrder[idx], state.deckOrder[0]];
-    state.deckIndex = 0;
-  } else if (resetIndex) {
-    state.deckIndex = 0;
-  } else {
-    state.deckIndex = Math.min(state.deckIndex, Math.max(0, state.deckOrder.length - 1));
-  }
-  state.isFlipped = false;
-}
-
-function getCurrentCard() {
-  if (state.deckOrder.length === 0) return null;
-  const id = state.deckOrder[state.deckIndex];
-  return state.allPhrases.find((p) => p.id === id) || null;
+function rebuildAllDecks() {
+  rebuildDeck(state.wordDeck, state.allPhrases);
+  rebuildDeck(state.sentenceDeck, state.allPhrases);
+  state.sentenceHintVisible = false;
 }
 
 function syncDeckAfterPhraseListChange(newlyCreatedId = null) {
-  const validIds = new Set(getPoolPhrases().map((p) => p.id));
-  const currentId = getCurrentCard()?.id ?? null;
-
-  state.deckOrder = state.deckOrder.filter((id) => validIds.has(id));
-  for (const id of validIds) {
-    if (!state.deckOrder.includes(id)) {
-      // Insert newly created phrases right after current position so they appear naturally in this round
-      const insertAt = Math.min(state.deckIndex + 1, state.deckOrder.length);
-      state.deckOrder.splice(insertAt, 0, id);
-    }
-  }
-
-  if (state.deckOrder.length === 0) {
-    state.deckIndex = 0;
-    state.isFlipped = false;
-  } else if (currentId !== null && state.deckOrder.includes(currentId)) {
-    state.deckIndex = state.deckOrder.indexOf(currentId);
-  } else {
-    state.deckIndex = Math.min(state.deckIndex, state.deckOrder.length - 1);
-    state.isFlipped = false;
-  }
-
-  if (newlyCreatedId !== null && state.deckMode === 'all' && !state.deckOrder.includes(newlyCreatedId)) {
-    state.deckOrder.push(newlyCreatedId);
-  }
+  syncDeckWithPhrases(state.wordDeck, state.allPhrases, newlyCreatedId);
+  syncDeckWithPhrases(state.sentenceDeck, state.allPhrases, newlyCreatedId);
 }
 
 function updateStatsUI() {
@@ -247,6 +243,8 @@ function updateStatsUI() {
   el.statFavorites.textContent = `★ ${favorites} ${favorites === 1 ? 'Favorite' : 'Favorites'}`;
   el.deckCountAll.textContent = String(total);
   el.deckCountFav.textContent = String(favorites);
+  el.sentCountAll.textContent = String(total);
+  el.sentCountFav.textContent = String(favorites);
   el.dirTotalCount.textContent = String(total);
   el.manageCount.textContent = String(total);
 }
@@ -259,17 +257,18 @@ function applyFavoriteButtonState(btn, isFavorited) {
 }
 
 function renderFlashcardView() {
-  el.deckFilterAll.classList.toggle('is-active', state.deckMode === 'all');
-  el.deckFilterFav.classList.toggle('is-active', state.deckMode === 'favorites');
+  const deck = state.wordDeck;
+  el.deckFilterAll.classList.toggle('is-active', deck.mode === 'all');
+  el.deckFilterFav.classList.toggle('is-active', deck.mode === 'favorites');
   el.fcFrontKanWrap.classList.toggle('hidden', !state.showFrontKannada);
 
-  const card = getCurrentCard();
+  const card = getCurrentDeckPhrase(deck, state.allPhrases);
   if (!card) {
     el.flashcardStage.classList.add('hidden');
     el.flashcardEmpty.classList.remove('hidden');
     el.deckProgress.textContent = 'Card 0 of 0';
 
-    if (state.deckMode === 'favorites') {
+    if (deck.mode === 'favorites') {
       el.flashcardEmptyTitle.textContent = 'No favorite flashcards yet';
       el.flashcardEmptyDesc.textContent =
         'Star any word while studying or in the Alphabetical Index to build your personal Favorites deck.';
@@ -285,7 +284,7 @@ function renderFlashcardView() {
 
   el.flashcardStage.classList.remove('hidden');
   el.flashcardEmpty.classList.add('hidden');
-  el.deckProgress.textContent = `Card ${state.deckIndex + 1} of ${state.deckOrder.length}`;
+  el.deckProgress.textContent = `Card ${deck.index + 1} of ${deck.order.length}`;
 
   el.fcWordDev.textContent = card.word_devanagari;
   el.fcWordKanFront.textContent = card.word_kannada;
@@ -299,7 +298,77 @@ function renderFlashcardView() {
 
   applyFavoriteButtonState(el.favBtnFront, card.is_favorite);
   applyFavoriteButtonState(el.favBtnBack, card.is_favorite);
-  el.flashcard.classList.toggle('is-flipped', state.isFlipped);
+  el.flashcard.classList.toggle('is-flipped', deck.isFlipped);
+}
+
+function renderSentencesView() {
+  const deck = state.sentenceDeck;
+  const isRecallMode = state.sentencePromptMode === 'meaning-to-sanskrit';
+
+  el.sentFilterAll.classList.toggle('is-active', deck.mode === 'all');
+  el.sentFilterFav.classList.toggle('is-active', deck.mode === 'favorites');
+  el.sentModeRecall.classList.toggle('is-active', isRecallMode);
+  el.sentModeRead.classList.toggle('is-active', !isRecallMode);
+  el.sentKannadaToggleWrap.classList.toggle('hidden', isRecallMode);
+
+  const card = getCurrentDeckPhrase(deck, state.allPhrases);
+  if (!card) {
+    el.sentenceStage.classList.add('hidden');
+    el.sentenceEmpty.classList.remove('hidden');
+    el.sentProgress.textContent = 'Sentence 0 of 0';
+
+    if (deck.mode === 'favorites') {
+      el.sentEmptyTitle.textContent = 'No favorite sentences yet';
+      el.sentEmptyDesc.textContent =
+        'Star any sentence or word while studying to build your personal Favorites sentence deck.';
+      el.btnSentEmptyAll.classList.remove('hidden');
+    } else {
+      el.sentEmptyTitle.textContent = 'No Sanskrit sentences added yet';
+      el.sentEmptyDesc.textContent =
+        'Add phrases with example sentences and meanings in Admin Studio to start revising.';
+      el.btnSentEmptyAll.classList.add('hidden');
+    }
+    return;
+  }
+
+  el.sentenceStage.classList.remove('hidden');
+  el.sentenceEmpty.classList.add('hidden');
+  el.sentProgress.textContent = `Sentence ${deck.index + 1} of ${deck.order.length}`;
+
+  if (isRecallMode) {
+    el.scFrontLabel.textContent = 'How do you say this in Sanskrit?';
+    el.scFrontMain.className = 'sentence-prompt-meaning';
+    el.scFrontMain.textContent = card.example_meaning || '—';
+    el.scFrontKannadaWrap.classList.add('hidden');
+    el.scFrontHintWrap.classList.remove('hidden');
+    el.btnSentHint.classList.toggle('hidden', state.sentenceHintVisible);
+    el.scFrontHintText.classList.toggle('hidden', !state.sentenceHintVisible);
+    el.scFrontHintText.textContent =
+      `Key word: ${card.word_devanagari} · ${card.word_kannada} (${card.meaning_english})`;
+    el.scFrontFooter.innerHTML =
+      'Say it aloud, then click or press <kbd>Space</kbd> to verify';
+  } else {
+    el.scFrontLabel.textContent = 'Read & recall the meaning';
+    el.scFrontMain.className = 'sentence-prompt-devanagari devanagari';
+    el.scFrontMain.textContent = card.example_devanagari;
+    el.scFrontKannadaWrap.classList.toggle('hidden', !state.sentenceShowFrontKannada);
+    el.scFrontKannada.textContent = card.example_kannada;
+    el.scFrontHintWrap.classList.add('hidden');
+    el.scFrontFooter.innerHTML =
+      'Click card or press <kbd>Space</kbd> to reveal sentence meaning';
+  }
+
+  el.scBackExampleDev.textContent = card.example_devanagari;
+  el.scBackExampleKan.textContent = card.example_kannada;
+  el.scBackExampleMeaning.textContent = card.example_meaning || '—';
+  el.scBackWordDev.textContent = card.word_devanagari;
+  el.scBackWordKan.textContent = card.word_kannada;
+  el.scBackMeaningEn.textContent = card.meaning_english;
+  el.scBackMeaningKan.textContent = card.meaning_kannada;
+
+  applyFavoriteButtonState(el.scFavFront, card.is_favorite);
+  applyFavoriteButtonState(el.scFavBack, card.is_favorite);
+  el.sentenceCard.classList.toggle('is-flipped', deck.isFlipped);
 }
 
 function makeTag(text, extraClass = '') {
@@ -568,6 +637,7 @@ function renderManageList() {
 function renderAll() {
   updateStatsUI();
   renderFlashcardView();
+  renderSentencesView();
   renderDirectoryView();
   renderManageList();
   updateLivePreview();
@@ -591,14 +661,15 @@ function openSpecificFlashcard(phraseId) {
   const phrase = state.allPhrases.find((p) => p.id === phraseId);
   if (!phrase) return;
 
-  if (state.deckMode === 'favorites' && !phrase.is_favorite) {
-    state.deckMode = 'all';
+  const deck = state.wordDeck;
+  if (deck.mode === 'favorites' && !phrase.is_favorite) {
+    deck.mode = 'all';
   }
-  if (!state.deckOrder.includes(phraseId)) {
-    rebuildDeck({ preserveCurrentId: phraseId });
+  if (!deck.order.includes(phraseId)) {
+    rebuildDeck(deck, state.allPhrases, { preserveCurrentId: phraseId });
   } else {
-    state.deckIndex = state.deckOrder.indexOf(phraseId);
-    state.isFlipped = false;
+    deck.index = deck.order.indexOf(phraseId);
+    deck.isFlipped = false;
   }
   switchView('flashcards');
   renderFlashcardView();
@@ -795,7 +866,7 @@ async function handleToggleFavorite(id) {
       state.allPhrases[idx] = phrase;
     }
 
-    if (state.deckMode === 'favorites' && !phrase.is_favorite) {
+    if (state.wordDeck.mode === 'favorites' || state.sentenceDeck.mode === 'favorites') {
       syncDeckAfterPhraseListChange();
     }
 
@@ -958,34 +1029,118 @@ async function handlePhraseSubmit(event) {
   }
 }
 
-function nextCard() {
-  if (state.deckOrder.length === 0) return;
-  if (state.deckIndex + 1 < state.deckOrder.length) {
-    state.deckIndex += 1;
-    state.isFlipped = false;
-  } else {
-    const lastId = state.deckOrder[state.deckOrder.length - 1];
-    state.deckOrder = fisherYatesShuffle(state.deckOrder, lastId);
-    state.deckIndex = 0;
-    state.isFlipped = false;
-    if (state.deckOrder.length > 1) {
+function bindCardDeckInteractions({
+  deck,
+  cardEl,
+  favBtnFront,
+  favBtnBack,
+  editBtn,
+  prevBtn,
+  flipBtn,
+  nextBtn,
+  reshuffleBtn,
+  filterAllBtn,
+  filterFavBtn,
+  emptyShowAllBtn,
+  emptyAdminBtn,
+  renderFn,
+  onNavigate,
+}) {
+  const flip = () => {
+    if (!getCurrentDeckPhrase(deck, state.allPhrases)) return;
+    deck.isFlipped = !deck.isFlipped;
+    cardEl.classList.toggle('is-flipped', deck.isFlipped);
+  };
+
+  const next = () => {
+    const { wrapped } = advanceDeck(deck);
+    if (onNavigate) onNavigate();
+    if (wrapped) {
       showToast('Completed full shuffled round — deck reshuffled!');
     }
-  }
-  renderFlashcardView();
-}
+    renderFn();
+  };
 
-function prevCard() {
-  if (state.deckOrder.length === 0) return;
-  state.deckIndex = (state.deckIndex - 1 + state.deckOrder.length) % state.deckOrder.length;
-  state.isFlipped = false;
-  renderFlashcardView();
-}
+  const prev = () => {
+    stepBackDeck(deck);
+    if (onNavigate) onNavigate();
+    renderFn();
+  };
 
-function flipCard() {
-  if (!getCurrentCard()) return;
-  state.isFlipped = !state.isFlipped;
-  el.flashcard.classList.toggle('is-flipped', state.isFlipped);
+  filterAllBtn.addEventListener('click', () => {
+    if (deck.mode === 'all') return;
+    deck.mode = 'all';
+    rebuildDeck(deck, state.allPhrases);
+    if (onNavigate) onNavigate();
+    renderFn();
+  });
+
+  filterFavBtn.addEventListener('click', () => {
+    if (deck.mode === 'favorites') return;
+    deck.mode = 'favorites';
+    rebuildDeck(deck, state.allPhrases);
+    if (onNavigate) onNavigate();
+    renderFn();
+  });
+
+  reshuffleBtn.addEventListener('click', () => {
+    const currentId = getCurrentDeckPhrase(deck, state.allPhrases)?.id ?? null;
+    deck.order = fisherYatesShuffle(deck.order, currentId);
+    deck.index = 0;
+    deck.isFlipped = false;
+    if (onNavigate) onNavigate();
+    renderFn();
+    showToast('Deck shuffled!');
+  });
+
+  cardEl.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    flip();
+  });
+
+  cardEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      flip();
+    }
+  });
+
+  favBtnFront.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const card = getCurrentDeckPhrase(deck, state.allPhrases);
+    if (card) handleToggleFavorite(card.id);
+  });
+
+  favBtnBack.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const card = getCurrentDeckPhrase(deck, state.allPhrases);
+    if (card) handleToggleFavorite(card.id);
+  });
+
+  editBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const card = getCurrentDeckPhrase(deck, state.allPhrases);
+    if (card) startEditingPhrase(card);
+  });
+
+  prevBtn.addEventListener('click', prev);
+  flipBtn.addEventListener('click', flip);
+  nextBtn.addEventListener('click', next);
+
+  emptyShowAllBtn.addEventListener('click', () => {
+    deck.mode = 'all';
+    rebuildDeck(deck, state.allPhrases);
+    if (onNavigate) onNavigate();
+    renderFn();
+  });
+
+  emptyAdminBtn.addEventListener('click', () => {
+    switchView('admin');
+    el.inputWordDev.focus();
+  });
+
+  return { flip, next, prev };
 }
 
 function bindEvents() {
@@ -996,19 +1151,21 @@ function bindEvents() {
     });
   }
 
-  // Flashcard deck filters
-  el.deckFilterAll.addEventListener('click', () => {
-    if (state.deckMode === 'all') return;
-    state.deckMode = 'all';
-    rebuildDeck();
-    renderFlashcardView();
-  });
-
-  el.deckFilterFav.addEventListener('click', () => {
-    if (state.deckMode === 'favorites') return;
-    state.deckMode = 'favorites';
-    rebuildDeck();
-    renderFlashcardView();
+  const wordController = bindCardDeckInteractions({
+    deck: state.wordDeck,
+    cardEl: el.flashcard,
+    favBtnFront: el.favBtnFront,
+    favBtnBack: el.favBtnBack,
+    editBtn: el.btnCardEdit,
+    prevBtn: el.btnPrevCard,
+    flipBtn: el.btnFlipCard,
+    nextBtn: el.btnNextCard,
+    reshuffleBtn: el.btnReshuffle,
+    filterAllBtn: el.deckFilterAll,
+    filterFavBtn: el.deckFilterFav,
+    emptyShowAllBtn: el.btnEmptyShowAll,
+    emptyAdminBtn: el.btnEmptyOpenAdmin,
+    renderFn: renderFlashcardView,
   });
 
   el.toggleFrontKannada.addEventListener('change', () => {
@@ -1016,60 +1173,62 @@ function bindEvents() {
     renderFlashcardView();
   });
 
-  el.btnReshuffle.addEventListener('click', () => {
-    const currentId = getCurrentCard()?.id ?? null;
-    state.deckOrder = fisherYatesShuffle(state.deckOrder, currentId);
-    state.deckIndex = 0;
-    state.isFlipped = false;
-    renderFlashcardView();
-    showToast('Flashcard deck shuffled!');
+  const sentenceController = bindCardDeckInteractions({
+    deck: state.sentenceDeck,
+    cardEl: el.sentenceCard,
+    favBtnFront: el.scFavFront,
+    favBtnBack: el.scFavBack,
+    editBtn: el.btnScEdit,
+    prevBtn: el.btnSentPrev,
+    flipBtn: el.btnSentFlip,
+    nextBtn: el.btnSentNext,
+    reshuffleBtn: el.btnSentReshuffle,
+    filterAllBtn: el.sentFilterAll,
+    filterFavBtn: el.sentFilterFav,
+    emptyShowAllBtn: el.btnSentEmptyAll,
+    emptyAdminBtn: el.btnSentEmptyAdmin,
+    renderFn: renderSentencesView,
+    onNavigate: () => {
+      state.sentenceHintVisible = false;
+    },
   });
 
-  // Flashcard interactions
-  el.flashcard.addEventListener('click', (e) => {
-    if (e.target.closest('button')) return;
-    flipCard();
+  el.sentModeRecall.addEventListener('click', () => {
+    if (state.sentencePromptMode === 'meaning-to-sanskrit') return;
+    state.sentencePromptMode = 'meaning-to-sanskrit';
+    state.sentenceDeck.isFlipped = false;
+    state.sentenceHintVisible = false;
+    renderSentencesView();
   });
 
-  el.flashcard.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      if (e.target.closest('button')) return;
-      e.preventDefault();
-      flipCard();
-    }
+  el.sentModeRead.addEventListener('click', () => {
+    if (state.sentencePromptMode === 'sanskrit-to-meaning') return;
+    state.sentencePromptMode = 'sanskrit-to-meaning';
+    state.sentenceDeck.isFlipped = false;
+    state.sentenceHintVisible = false;
+    renderSentencesView();
   });
 
-  el.favBtnFront.addEventListener('click', (e) => {
+  el.toggleSentFrontKannada.addEventListener('change', () => {
+    state.sentenceShowFrontKannada = el.toggleSentFrontKannada.checked;
+    renderSentencesView();
+  });
+
+  el.btnSentHint.addEventListener('click', (e) => {
     e.stopPropagation();
-    const card = getCurrentCard();
-    if (card) handleToggleFavorite(card.id);
+    state.sentenceHintVisible = true;
+    renderSentencesView();
   });
 
-  el.favBtnBack.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const card = getCurrentCard();
-    if (card) handleToggleFavorite(card.id);
-  });
-
-  el.btnCardEdit.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const card = getCurrentCard();
-    if (card) startEditingPhrase(card);
-  });
-
-  el.btnPrevCard.addEventListener('click', prevCard);
-  el.btnFlipCard.addEventListener('click', flipCard);
-  el.btnNextCard.addEventListener('click', nextCard);
-
-  el.btnEmptyShowAll.addEventListener('click', () => {
-    state.deckMode = 'all';
-    rebuildDeck();
-    renderFlashcardView();
-  });
-
-  el.btnEmptyOpenAdmin.addEventListener('click', () => {
-    switchView('admin');
-    el.inputWordDev.focus();
+  el.btnSentRequeue.addEventListener('click', () => {
+    const { requeued, offset } = requeueCurrentCardSoon(state.sentenceDeck, 3);
+    state.sentenceHintVisible = false;
+    renderSentencesView();
+    showToast(
+      requeued
+        ? `Queued to appear again in ${offset} ${offset === 1 ? 'card' : 'cards'}.`
+        : 'Only 1 sentence in this deck.'
+    );
   });
 
   // Directory controls
@@ -1161,22 +1320,28 @@ function bindEvents() {
     renderManageList();
   });
 
-  // Global keyboard shortcuts for flashcards
+  // Global keyboard shortcuts for Word Flashcards and Random Sentences
   document.addEventListener('keydown', (e) => {
-    if (state.activeView !== 'flashcards') return;
+    if (state.activeView !== 'flashcards' && state.activeView !== 'sentences') return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (e.key === ' ' && (tag === 'BUTTON' || document.activeElement === el.flashcard)) return;
+
+    const isWordView = state.activeView === 'flashcards';
+    const activeCardEl = isWordView ? el.flashcard : el.sentenceCard;
+    if (e.key === ' ' && (tag === 'BUTTON' || document.activeElement === activeCardEl)) return;
+
+    const controller = isWordView ? wordController : sentenceController;
+    const activeDeck = isWordView ? state.wordDeck : state.sentenceDeck;
 
     if (e.key === ' ') {
       e.preventDefault();
-      flipCard();
+      controller.flip();
     } else if (e.key === 'ArrowRight' || e.key === 'n' || e.key === 'N') {
-      nextCard();
+      controller.next();
     } else if (e.key === 'ArrowLeft' || e.key === 'p' || e.key === 'P') {
-      prevCard();
+      controller.prev();
     } else if (e.key === 'f' || e.key === 'F') {
-      const card = getCurrentCard();
+      const card = getCurrentDeckPhrase(activeDeck, state.allPhrases);
       if (card) handleToggleFavorite(card.id);
     }
   });
@@ -1239,7 +1404,7 @@ async function init() {
       renderGitHubAdminPanel();
     }
 
-    rebuildDeck();
+    rebuildAllDecks();
     renderAll();
   } catch (error) {
     showToast(`Failed to load phrases: ${error.message}`);

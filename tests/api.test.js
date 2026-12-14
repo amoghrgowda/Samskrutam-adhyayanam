@@ -131,6 +131,7 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
     '/',
     '/css/styles.css',
     '/js/app.js',
+    '/js/deck.js',
     '/js/github-sync.js',
     '/shared/transliterate.js',
     '/data/phrases.json',
