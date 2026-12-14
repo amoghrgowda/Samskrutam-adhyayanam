@@ -30,5 +30,13 @@
     "sentence_kannada": "ಸಾ ಗಚ್ಛತಿ",
     "category": "Category 1: Gam root",
     "is_favorite": false
+  },
+  {
+    "id": 5,
+    "sentence_devanagari": "वयं गच्छामः",
+    "sentence_meaning": "We go",
+    "sentence_kannada": "ವಯಂ ಗಚ್ಛಾಮಃ",
+    "category": "Category 1: Gam root",
+    "is_favorite": false
   }
 ]
