@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": 1,
+    "sentence_devanagari": "अहं गच्छामि",
+    "sentence_meaning": "I go",
+    "sentence_kannada": "ಅಹಂ ಗಚ್ಛಾಮಿ",
+    "category": "Category 1: Gam root",
+    "is_favorite": false
+  }
+]
