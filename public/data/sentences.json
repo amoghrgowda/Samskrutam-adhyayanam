@@ -22,5 +22,13 @@
     "sentence_kannada": "ಸಃ ಗಚ್ಛತಿ",
     "category": "Category 1: Gam root",
     "is_favorite": false
+  },
+  {
+    "id": 4,
+    "sentence_devanagari": "सा गच्छति",
+    "sentence_meaning": "She goes",
+    "sentence_kannada": "ಸಾ ಗಚ್ಛತಿ",
+    "category": "Category 1: Gam root",
+    "is_favorite": false
   }
 ]
