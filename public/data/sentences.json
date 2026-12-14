@@ -14,5 +14,13 @@
     "sentence_kannada": "ತ್ವಮ್ ಗಚ್ಛಸಿ",
     "category": "Category 1: Gam root",
     "is_favorite": false
+  },
+  {
+    "id": 3,
+    "sentence_devanagari": "सः गच्छति",
+    "sentence_meaning": "He goes",
+    "sentence_kannada": "ಸಃ ಗಚ್ಛತಿ",
+    "category": "Category 1: Gam root",
+    "is_favorite": false
   }
 ]
