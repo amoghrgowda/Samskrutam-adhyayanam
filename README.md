@@ -16,19 +16,12 @@ It runs seamlessly in **two modes**:
 - **Alphabetical Index (`Alphabetical Index` tab)**
   - View every word added to the website grouped alphabetically in **Sanskrit Varnamala (`अ–ह`)**, **Kannada (`ಅ–ಹ`)**, or **English Meaning (`A–Z`)** order.
   - Includes quick-jump letter pills, live search across Devanagari/Kannada/English, a Favorites filter, inline favorite toggling, and one-click **Study Flashcard**.
-- **Random Sentences (`Random Sentences` tab)**
-  - Dedicated active-recall sentence revision tab defaulting to **Meaning → Sanskrit** (*"How do you say this in Sanskrit?"*) alongside a **Sanskrit → Meaning** reading mode toggle.
-  - Includes an optional **Show Word Hint** button, **↻ Practice Again Soon** re-queueing for tricky sentences, **★ Favorites** filtering, and keyboard shortcuts.
+- **Random Sentences (`Random Sentences` tab — Independent)**
+  - Completely independent from Word Flashcards (`public/data/sentences.json` / `sentences` SQLite table).
+  - Active-recall sentence revision defaulting to **Meaning → Sanskrit** (*"How do you say this in Sanskrit?"*) alongside a **Sanskrit → Meaning** reading mode toggle.
+  - Filter by **Category / Group** (for example, keeping `अहं गच्छामि`, `त्वं गच्छसि`, `सः गच्छति` together in one category) or **★ Favorites**, with **↻ Practice Again Soon** re-queueing and keyboard shortcuts.
 - **Admin Studio (`Admin Studio` tab)**
-  - Intuitive authoring form for all 7 required fields:
-    1. Sanskrit Word / Phrase (Devanagari)
-    2. Meaning of the Word
-    3. Example Sentence / Usage (Devanagari)
-    4. Meaning of Example Sentence / Usage
-    5. Kannada Transliteration of Word
-    6. Kannada Meaning / Transliteration of Meaning
-    7. Kannada Transliteration of Example Sentence / Usage
-  - Includes optional live **Auto-transliterate Devanagari → Kannada** assistance, a real-time **Live Flashcard Preview**, and inline **Edit / Favorite / Delete** management.
+  - Separate sub-tabs for **Word Flashcards** (7 fields) and **Random Sentences** (Category + Sanskrit sentence + Meaning + Kannada transliteration, with auto-suggestions, 1-click category chips, and *Keep category after saving*).
 
 ## Deploying on GitHub Pages (Free & Serverless)
 

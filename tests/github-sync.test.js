@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyStaticPhraseMutation,
+  applyStaticSentenceMutation,
   base64ToUtf8,
   detectGitHubPagesRepo,
   mergeFavoritesWithOverrides,
@@ -34,6 +35,7 @@ test('detectGitHubPagesRepo detects project and root GitHub Pages URLs', () => {
       repo: 'samskrutham-adhyayanam',
       branch: 'main',
       filePath: 'public/data/phrases.json',
+      sentencesPath: 'public/data/sentences.json',
     }
   );
 
@@ -42,6 +44,7 @@ test('detectGitHubPagesRepo detects project and root GitHub Pages URLs', () => {
     repo: 'amoghrg.github.io',
     branch: 'main',
     filePath: 'public/data/phrases.json',
+    sentencesPath: 'public/data/sentences.json',
   });
 
   assert.deepEqual(detectGitHubPagesRepo('127.0.0.1', '/'), {
@@ -49,6 +52,7 @@ test('detectGitHubPagesRepo detects project and root GitHub Pages URLs', () => {
     repo: '',
     branch: 'main',
     filePath: 'public/data/phrases.json',
+    sentencesPath: 'public/data/sentences.json',
   });
 });
 
@@ -64,7 +68,7 @@ test('mergeFavoritesWithOverrides preserves defaults and applies learner overrid
   ]);
 });
 
-test('applyStaticPhraseMutation validates and handles create, update, and delete', () => {
+test('applyStaticPhraseMutation and applyStaticSentenceMutation operate independently', () => {
   const base = [
     {
       id: 7,
@@ -115,6 +119,20 @@ test('applyStaticPhraseMutation validates and handles create, update, and delete
   const deleted = applyStaticPhraseMutation(updated.phrases, { type: 'delete', id: 7 });
   assert.equal(deleted.phrases.length, 1);
   assert.equal(deleted.phrases[0].id, 8);
+
+  const createdSent = applyStaticSentenceMutation([], {
+    type: 'create',
+    payload: {
+      category: 'Category 1: Gach Root',
+      sentence_devanagari: 'अहं गच्छामि।',
+      sentence_meaning: 'I go',
+      sentence_kannada: 'ಅಹಂ ಗಚ್ಛಾಮಿ।',
+      is_favorite: false,
+    },
+  });
+  assert.equal(createdSent.target.id, 1);
+  assert.equal(createdSent.target.category, 'Category 1: Gach Root');
+  assert.equal(createdSent.sentences.length, 1);
 });
 
 test('mutateRepoPhrasesOnGitHub reads SHA, writes UTF-8 JSON, and retries on 409 conflict', async () => {

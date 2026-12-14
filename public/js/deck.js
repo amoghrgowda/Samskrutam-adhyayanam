@@ -1,6 +1,10 @@
 /**
- * Shared shuffled flashcard deck utilities for both Word Flashcards and Sentence Revision.
+ * Shared shuffled flashcard deck and category filtering utilities
+ * for both Word Flashcards and Sentence Revision.
  */
+
+export const CATEGORY_ALL = 'ALL';
+export const CATEGORY_UNCATEGORIZED = '__UNCATEGORIZED__';
 
 export function fisherYatesShuffle(items, avoidFirstId = null) {
   const arr = [...items];
@@ -18,19 +22,50 @@ export function fisherYatesShuffle(items, avoidFirstId = null) {
 export function createDeckState() {
   return {
     mode: 'all', // 'all' | 'favorites'
+    category: CATEGORY_ALL,
     order: [],
     index: 0,
     isFlipped: false,
   };
 }
 
-export function getPoolIds(allPhrases, mode) {
-  const pool = mode === 'favorites' ? allPhrases.filter((p) => p.is_favorite) : allPhrases;
-  return pool.map((p) => p.id);
+export function matchesCategoryFilter(phrase, categoryFilter = CATEGORY_ALL) {
+  if (!categoryFilter || categoryFilter === CATEGORY_ALL) return true;
+  const cat = (phrase.category || '').trim();
+  if (categoryFilter === CATEGORY_UNCATEGORIZED) return cat === '';
+  return cat === categoryFilter;
+}
+
+export function getCategorySummary(allPhrases) {
+  const counts = new Map();
+  let uncategorizedCount = 0;
+
+  for (const item of allPhrases) {
+    const cat = (item.category || '').trim();
+    if (!cat) {
+      uncategorizedCount += 1;
+    } else {
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+  }
+
+  const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+  const categories = Array.from(counts.entries())
+    .sort(([a], [b]) => collator.compare(a, b))
+    .map(([name, count]) => ({ name, count }));
+
+  return { categories, uncategorizedCount };
+}
+
+export function getPoolIds(allPhrases, mode, categoryFilter = CATEGORY_ALL) {
+  return allPhrases
+    .filter((p) => (mode === 'favorites' ? p.is_favorite : true))
+    .filter((p) => matchesCategoryFilter(p, categoryFilter))
+    .map((p) => p.id);
 }
 
 export function rebuildDeck(deck, allPhrases, { preserveCurrentId = null, resetIndex = true } = {}) {
-  const poolIds = getPoolIds(allPhrases, deck.mode);
+  const poolIds = getPoolIds(allPhrases, deck.mode, deck.category);
   deck.order = fisherYatesShuffle(poolIds);
 
   if (preserveCurrentId !== null && deck.order.includes(preserveCurrentId)) {
@@ -52,7 +87,7 @@ export function getCurrentDeckPhrase(deck, allPhrases) {
 }
 
 export function syncDeckWithPhrases(deck, allPhrases, newlyCreatedId = null) {
-  const validIds = new Set(getPoolIds(allPhrases, deck.mode));
+  const validIds = new Set(getPoolIds(allPhrases, deck.mode, deck.category));
   const currentId = getCurrentDeckPhrase(deck, allPhrases)?.id ?? null;
 
   deck.order = deck.order.filter((id) => validIds.has(id));
@@ -73,7 +108,7 @@ export function syncDeckWithPhrases(deck, allPhrases, newlyCreatedId = null) {
     deck.isFlipped = false;
   }
 
-  if (newlyCreatedId !== null && deck.mode === 'all' && !deck.order.includes(newlyCreatedId)) {
+  if (newlyCreatedId !== null && validIds.has(newlyCreatedId) && !deck.order.includes(newlyCreatedId)) {
     deck.order.push(newlyCreatedId);
   }
 }

@@ -95,6 +95,117 @@ function parsePositiveId(rawId) {
 }
 
 /**
+ * Shared REST handler for independent collections (`/api/phrases` and `/api/sentences`).
+ */
+async function handleCollectionRoute(req, res, url, pathname, method, repo, spec) {
+  const {
+    prefix,
+    listKey,
+    itemKey,
+    singularLabel,
+    pluralLabel,
+    list,
+    getRandom,
+    create,
+    getById,
+    update,
+    toggleFavorite,
+    remove,
+  } = spec;
+
+  if (pathname === prefix && method === 'GET') {
+    const sort = url.searchParams.get('sort') || 'sanskrit';
+    const favoritesOnly = url.searchParams.get('favorites') === '1';
+    const category = url.searchParams.get('category') || '';
+    const query = url.searchParams.get('q') || '';
+    const items = list({ sort, favoritesOnly, category, query });
+    sendJson(res, 200, { [listKey]: items, stats: repo.getStats() });
+    return true;
+  }
+
+  if (pathname === `${prefix}/random` && method === 'GET') {
+    const favoritesOnly = url.searchParams.get('favorites') === '1';
+    const excludeId = url.searchParams.get('excludeId');
+    const item = getRandom({ favoritesOnly, excludeId });
+    if (!item) {
+      sendJson(res, 404, { error: `No matching ${pluralLabel} available.` });
+      return true;
+    }
+    sendJson(res, 200, { [itemKey]: item, stats: repo.getStats() });
+    return true;
+  }
+
+  if (pathname === prefix && method === 'POST') {
+    const body = await readJsonBody(req);
+    const created = create(body);
+    sendJson(res, 201, { [itemKey]: created, stats: repo.getStats() });
+    return true;
+  }
+
+  const favPattern = new RegExp(`^${prefix}/([^/]+)/favorite$`);
+  const favoriteMatch = pathname.match(favPattern);
+  if (favoriteMatch && (method === 'PATCH' || method === 'POST')) {
+    const id = parsePositiveId(favoriteMatch[1]);
+    if (!id) {
+      sendJson(res, 400, { error: `Invalid ${singularLabel} ID.` });
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const explicitValue = typeof body.is_favorite === 'boolean' ? body.is_favorite : undefined;
+    const updated = toggleFavorite(id, explicitValue);
+    if (!updated) {
+      sendJson(res, 404, { error: `${singularLabel} not found.` });
+      return true;
+    }
+    sendJson(res, 200, { [itemKey]: updated, stats: repo.getStats() });
+    return true;
+  }
+
+  const itemPattern = new RegExp(`^${prefix}/([^/]+)$`);
+  const itemMatch = pathname.match(itemPattern);
+  if (itemMatch) {
+    const id = parsePositiveId(itemMatch[1]);
+    if (!id) {
+      sendJson(res, 400, { error: `Invalid ${singularLabel} ID.` });
+      return true;
+    }
+
+    if (method === 'GET') {
+      const item = getById(id);
+      if (!item) {
+        sendJson(res, 404, { error: `${singularLabel} not found.` });
+        return true;
+      }
+      sendJson(res, 200, { [itemKey]: item });
+      return true;
+    }
+
+    if (method === 'PUT') {
+      const body = await readJsonBody(req);
+      const updated = update(id, body);
+      if (!updated) {
+        sendJson(res, 404, { error: `${singularLabel} not found.` });
+        return true;
+      }
+      sendJson(res, 200, { [itemKey]: updated, stats: repo.getStats() });
+      return true;
+    }
+
+    if (method === 'DELETE') {
+      const deleted = remove(id);
+      if (!deleted) {
+        sendJson(res, 404, { error: `${singularLabel} not found.` });
+        return true;
+      }
+      sendJson(res, 200, { ok: true, stats: repo.getStats() });
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Creates the HTTP server and SQLite repository.
  */
 export function createApp({
@@ -103,104 +214,50 @@ export function createApp({
 } = {}) {
   const repo = createDatabase(dbPath, { seed });
 
+  const collections = [
+    {
+      prefix: '/api/phrases',
+      listKey: 'phrases',
+      itemKey: 'phrase',
+      singularLabel: 'Phrase',
+      pluralLabel: 'phrases',
+      list: (opts) => repo.listPhrases(opts),
+      getRandom: (opts) => repo.getRandomPhrase(opts),
+      create: (body) => repo.createPhrase(body),
+      getById: (id) => repo.getPhraseById(id),
+      update: (id, body) => repo.updatePhrase(id, body),
+      toggleFavorite: (id, val) => repo.toggleFavorite(id, val),
+      remove: (id) => repo.deletePhrase(id),
+    },
+    {
+      prefix: '/api/sentences',
+      listKey: 'sentences',
+      itemKey: 'sentence',
+      singularLabel: 'Sentence',
+      pluralLabel: 'sentences',
+      list: (opts) => repo.listSentences(opts),
+      getRandom: (opts) => repo.getRandomSentence(opts),
+      create: (body) => repo.createSentence(body),
+      getById: (id) => repo.getSentenceById(id),
+      update: (id, body) => repo.updateSentence(id, body),
+      toggleFavorite: (id, val) => repo.toggleSentenceFavorite(id, val),
+      remove: (id) => repo.deleteSentence(id),
+    },
+  ];
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
       const pathname = url.pathname;
       const method = (req.method || 'GET').toUpperCase();
 
-      // API Routes
       if (pathname === '/api/health' && method === 'GET') {
         sendJson(res, 200, { ok: true, stats: repo.getStats() });
         return;
       }
 
-      if (pathname === '/api/phrases' && method === 'GET') {
-        const sort = url.searchParams.get('sort') || 'sanskrit';
-        const favoritesOnly = url.searchParams.get('favorites') === '1';
-        const query = url.searchParams.get('q') || '';
-        const phrases = repo.listPhrases({ sort, favoritesOnly, query });
-        sendJson(res, 200, {
-          phrases,
-          stats: repo.getStats(),
-        });
-        return;
-      }
-
-      if (pathname === '/api/phrases/random' && method === 'GET') {
-        const favoritesOnly = url.searchParams.get('favorites') === '1';
-        const excludeId = url.searchParams.get('excludeId');
-        const phrase = repo.getRandomPhrase({ favoritesOnly, excludeId });
-        if (!phrase) {
-          sendJson(res, 404, { error: 'No matching phrases available.' });
-          return;
-        }
-        sendJson(res, 200, { phrase, stats: repo.getStats() });
-        return;
-      }
-
-      if (pathname === '/api/phrases' && method === 'POST') {
-        const body = await readJsonBody(req);
-        const created = repo.createPhrase(body);
-        sendJson(res, 201, { phrase: created, stats: repo.getStats() });
-        return;
-      }
-
-      const favoriteMatch = pathname.match(/^\/api\/phrases\/([^/]+)\/favorite$/);
-      if (favoriteMatch && (method === 'PATCH' || method === 'POST')) {
-        const id = parsePositiveId(favoriteMatch[1]);
-        if (!id) {
-          sendJson(res, 400, { error: 'Invalid phrase ID.' });
-          return;
-        }
-        const body = await readJsonBody(req);
-        const explicitValue =
-          typeof body.is_favorite === 'boolean' ? body.is_favorite : undefined;
-        const updated = repo.toggleFavorite(id, explicitValue);
-        if (!updated) {
-          sendJson(res, 404, { error: 'Phrase not found.' });
-          return;
-        }
-        sendJson(res, 200, { phrase: updated, stats: repo.getStats() });
-        return;
-      }
-
-      const itemMatch = pathname.match(/^\/api\/phrases\/([^/]+)$/);
-      if (itemMatch) {
-        const id = parsePositiveId(itemMatch[1]);
-        if (!id) {
-          sendJson(res, 400, { error: 'Invalid phrase ID.' });
-          return;
-        }
-
-        if (method === 'GET') {
-          const phrase = repo.getPhraseById(id);
-          if (!phrase) {
-            sendJson(res, 404, { error: 'Phrase not found.' });
-            return;
-          }
-          sendJson(res, 200, { phrase });
-          return;
-        }
-
-        if (method === 'PUT') {
-          const body = await readJsonBody(req);
-          const updated = repo.updatePhrase(id, body);
-          if (!updated) {
-            sendJson(res, 404, { error: 'Phrase not found.' });
-            return;
-          }
-          sendJson(res, 200, { phrase: updated, stats: repo.getStats() });
-          return;
-        }
-
-        if (method === 'DELETE') {
-          const deleted = repo.deletePhrase(id);
-          if (!deleted) {
-            sendJson(res, 404, { error: 'Phrase not found.' });
-            return;
-          }
-          sendJson(res, 200, { ok: true, stats: repo.getStats() });
+      for (const spec of collections) {
+        if (await handleCollectionRoute(req, res, url, pathname, method, repo, spec)) {
           return;
         }
       }
@@ -210,7 +267,6 @@ export function createApp({
         return;
       }
 
-      // Static frontend assets
       if (method === 'GET' || method === 'HEAD') {
         const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
         await serveStaticFile(res, PUBLIC_DIR, rel);

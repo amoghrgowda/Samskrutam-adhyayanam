@@ -1,11 +1,11 @@
-import { validatePhraseFields } from '../shared/phrase-schema.js';
+import { validatePhraseFields, validateSentenceFields } from '../shared/phrase-schema.js';
 
 /**
  * Helpers for running Samskrutham Adhyayanam on GitHub Pages:
  * - UTF-8 safe Base64 encoding/decoding for Devanagari & Kannada JSON
  * - Auto-detection of GitHub Pages owner/repo from location
  * - Per-visitor localStorage favorites merging
- * - GitHub Contents API read/write with SHA conflict retry
+ * - GitHub Contents API read/write for independent phrases.json and sentences.json
  */
 
 export function utf8ToBase64(text) {
@@ -37,6 +37,7 @@ export function detectGitHubPagesRepo(hostname = '', pathname = '/') {
       repo: '',
       branch: 'main',
       filePath: 'public/data/phrases.json',
+      sentencesPath: 'public/data/sentences.json',
     };
   }
 
@@ -49,19 +50,28 @@ export function detectGitHubPagesRepo(hostname = '', pathname = '/') {
     repo,
     branch: 'main',
     filePath: 'public/data/phrases.json',
+    sentencesPath: 'public/data/sentences.json',
   };
 }
 
-export function validateClientPhrasePayload(payload) {
-  const cleaned = validatePhraseFields(payload);
+function validateWithFavorite(payload, validator) {
+  const cleaned = validator(payload);
   if (payload?.is_favorite !== undefined) {
     cleaned.is_favorite = Boolean(payload.is_favorite);
   }
   return cleaned;
 }
 
-export function mergeFavoritesWithOverrides(phrases, overrides = {}) {
-  return phrases.map((item) => {
+export function validateClientPhrasePayload(payload) {
+  return validateWithFavorite(payload, validatePhraseFields);
+}
+
+export function validateClientSentencePayload(payload) {
+  return validateWithFavorite(payload, validateSentenceFields);
+}
+
+export function mergeFavoritesWithOverrides(items, overrides = {}) {
+  return items.map((item) => {
     const key = String(item.id);
     const hasOverride = Object.prototype.hasOwnProperty.call(overrides, key);
     return {
@@ -71,11 +81,11 @@ export function mergeFavoritesWithOverrides(phrases, overrides = {}) {
   });
 }
 
-export function applyStaticPhraseMutation(phrases, action) {
-  const list = Array.isArray(phrases) ? phrases.map((p) => ({ ...p })) : [];
+export function applyStaticItemMutation(items, action, validator, label = 'Item') {
+  const list = Array.isArray(items) ? items.map((item) => ({ ...item })) : [];
 
   if (action.type === 'create') {
-    const cleaned = validateClientPhrasePayload(action.payload);
+    const cleaned = validateWithFavorite(action.payload, validator);
     const nextId = list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
     const created = {
       id: nextId,
@@ -83,15 +93,15 @@ export function applyStaticPhraseMutation(phrases, action) {
       is_favorite: Boolean(cleaned.is_favorite),
     };
     list.push(created);
-    return { phrases: list, target: created };
+    return { items: list, target: created };
   }
 
   if (action.type === 'update') {
-    const idx = list.findIndex((p) => p.id === action.id);
+    const idx = list.findIndex((item) => item.id === action.id);
     if (idx === -1) {
-      throw new Error('Phrase not found in phrases.json.');
+      throw new Error(`${label} not found in repository JSON.`);
     }
-    const cleaned = validateClientPhrasePayload(action.payload);
+    const cleaned = validateWithFavorite(action.payload, validator);
     const updated = {
       ...list[idx],
       ...cleaned,
@@ -102,16 +112,16 @@ export function applyStaticPhraseMutation(phrases, action) {
           : Boolean(action.payload.is_favorite),
     };
     list[idx] = updated;
-    return { phrases: list, target: updated };
+    return { items: list, target: updated };
   }
 
   if (action.type === 'delete') {
-    const exists = list.some((p) => p.id === action.id);
+    const exists = list.some((item) => item.id === action.id);
     if (!exists) {
-      throw new Error('Phrase not found in phrases.json.');
+      throw new Error(`${label} not found in repository JSON.`);
     }
     return {
-      phrases: list.filter((p) => p.id !== action.id),
+      items: list.filter((item) => item.id !== action.id),
       target: null,
     };
   }
@@ -119,7 +129,22 @@ export function applyStaticPhraseMutation(phrases, action) {
   throw new Error(`Unsupported mutation action: ${action.type}`);
 }
 
-function buildContentsUrl({ owner, repo, filePath, branch }, withRef = true) {
+export function applyStaticPhraseMutation(phrases, action) {
+  const { items, target } = applyStaticItemMutation(phrases, action, validatePhraseFields, 'Phrase');
+  return { phrases: items, target };
+}
+
+export function applyStaticSentenceMutation(sentences, action) {
+  const { items, target } = applyStaticItemMutation(
+    sentences,
+    action,
+    validateSentenceFields,
+    'Sentence'
+  );
+  return { sentences: items, target };
+}
+
+function buildContentsUrl({ owner, repo, branch }, filePath, withRef = true) {
   const cleanPath = String(filePath || 'public/data/phrases.json')
     .split('/')
     .filter(Boolean)
@@ -137,12 +162,12 @@ function buildGitHubHeaders(token) {
   };
 }
 
-function mapGitHubError(status, apiMessage = '') {
+function mapGitHubError(status, apiMessage = '', filePath = 'public/data/phrases.json') {
   if (status === 401 || status === 403) {
     return 'GitHub authentication failed. Verify your token has "Contents: Read and write" access for this repository.';
   }
   if (status === 404) {
-    return 'Repository, branch, or public/data/phrases.json was not found on GitHub. Check Owner, Repo, and Branch.';
+    return `Repository, branch, or ${filePath} was not found on GitHub. Check Owner, Repo, and Branch.`;
   }
   if (status === 409) {
     return 'Repository file changed concurrently on GitHub. Please try saving again.';
@@ -150,28 +175,92 @@ function mapGitHubError(status, apiMessage = '') {
   return apiMessage || `GitHub API request failed (${status}).`;
 }
 
-export async function fetchRepoPhrasesFromGitHub(config, fetchImpl = fetch) {
+export async function fetchRepoJsonFromGitHub(
+  config,
+  filePath = config?.filePath || 'public/data/phrases.json',
+  fetchImpl = fetch,
+  { allowMissing = false } = {}
+) {
   if (!config?.owner || !config?.repo || !config?.token) {
     throw new Error('GitHub Owner, Repository, and Token are required.');
   }
 
-  const url = buildContentsUrl(config, true);
+  const url = buildContentsUrl(config, filePath, true);
   const res = await fetchImpl(url, {
     headers: buildGitHubHeaders(config.token),
     cache: 'no-store',
   });
+
+  if (allowMissing && res.status === 404) {
+    return { items: [], sha: null };
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(mapGitHubError(res.status, data.message));
+    throw new Error(mapGitHubError(res.status, data.message, filePath));
   }
 
   const rawJson = base64ToUtf8(data.content);
   const parsed = JSON.parse(rawJson);
   if (!Array.isArray(parsed)) {
-    throw new Error('phrases.json must contain a JSON array.');
+    throw new Error(`${filePath} must contain a JSON array.`);
   }
 
-  return { phrases: parsed, sha: data.sha };
+  return { items: parsed, sha: data.sha };
+}
+
+export async function mutateRepoJsonOnGitHub(
+  config,
+  { filePath, action, validator, label = 'Item', commitMessage, allowMissing = false },
+  fetchImpl = fetch
+) {
+  const maxAttempts = 2;
+  let lastError = null;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const { items, sha } = await fetchRepoJsonFromGitHub(config, filePath, fetchImpl, {
+      allowMissing,
+    });
+    const { items: nextItems, target } = applyStaticItemMutation(items, action, validator, label);
+    const content = utf8ToBase64(`${JSON.stringify(nextItems, null, 2)}\n`);
+
+    const putBody = {
+      message: commitMessage,
+      content,
+      branch: config.branch || 'main',
+    };
+    if (sha) {
+      putBody.sha = sha;
+    }
+
+    const putUrl = buildContentsUrl(config, filePath, false);
+    const res = await fetchImpl(putUrl, {
+      method: 'PUT',
+      headers: {
+        ...buildGitHubHeaders(config.token),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(putBody),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return { items: nextItems, target, commitUrl: data.commit?.html_url || '' };
+    }
+
+    lastError = new Error(mapGitHubError(res.status, data.message, filePath));
+    if (res.status !== 409) {
+      throw lastError;
+    }
+  }
+
+  throw lastError || new Error(`Failed to update ${filePath} on GitHub.`);
+}
+
+export async function fetchRepoPhrasesFromGitHub(config, fetchImpl = fetch) {
+  const filePath = config?.filePath || 'public/data/phrases.json';
+  const { items, sha } = await fetchRepoJsonFromGitHub(config, filePath, fetchImpl);
+  return { phrases: items, sha };
 }
 
 export async function mutateRepoPhrasesOnGitHub(
@@ -180,39 +269,17 @@ export async function mutateRepoPhrasesOnGitHub(
   commitMessage,
   fetchImpl = fetch
 ) {
-  const maxAttempts = 2;
-  let lastError = null;
-
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const { phrases, sha } = await fetchRepoPhrasesFromGitHub(config, fetchImpl);
-    const { phrases: nextPhrases, target } = applyStaticPhraseMutation(phrases, action);
-    const content = utf8ToBase64(`${JSON.stringify(nextPhrases, null, 2)}\n`);
-
-    const putUrl = buildContentsUrl(config, false);
-    const res = await fetchImpl(putUrl, {
-      method: 'PUT',
-      headers: {
-        ...buildGitHubHeaders(config.token),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        message: commitMessage,
-        content,
-        sha,
-        branch: config.branch || 'main',
-      }),
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      return { phrases: nextPhrases, target, commitUrl: data.commit?.html_url || '' };
-    }
-
-    lastError = new Error(mapGitHubError(res.status, data.message));
-    if (res.status !== 409) {
-      throw lastError;
-    }
-  }
-
-  throw lastError || new Error('Failed to update phrases.json on GitHub.');
+  const filePath = config?.filePath || 'public/data/phrases.json';
+  const { items, target, commitUrl } = await mutateRepoJsonOnGitHub(
+    config,
+    {
+      filePath,
+      action,
+      validator: validatePhraseFields,
+      label: 'Phrase',
+      commitMessage,
+    },
+    fetchImpl
+  );
+  return { phrases: items, target, commitUrl };
 }

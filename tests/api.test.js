@@ -1,132 +1,194 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/server.js';
 
-async function startTestServer() {
-  const app = createApp({ dbPath: ':memory:', seed: true });
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+async function startTestServer({ seed = false } = {}) {
+  const app = createApp({ dbPath: ':memory:', seed });
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const addr = app.server.address();
   const baseUrl = `http://127.0.0.1:${addr.port}`;
   return { app, baseUrl };
 }
 
-test('API full CRUD, favorites, random flashcards, alphabetical sorting, and static assets', async (t) => {
-  const { app, baseUrl } = await startTestServer();
+test('API seeds cleanly from phrases.json and sentences.json with 0 default favorites', async (t) => {
+  const expectedPhrases = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, '../public/data/phrases.json'), 'utf8')
+  );
+  const expectedSentences = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, '../public/data/sentences.json'), 'utf8')
+  );
+
+  const { app, baseUrl } = await startTestServer({ seed: true });
   t.after(() => app.close());
 
-  // 1. Health & initial seeded dataset (0 default favorites)
+  const health = await (await fetch(`${baseUrl}/api/health`)).json();
+  assert.equal(health.ok, true);
+  assert.equal(health.stats.totalWords, expectedPhrases.length);
+  assert.equal(health.stats.totalSentences, expectedSentences.length);
+  assert.equal(health.stats.favorites, 0);
+  assert.equal(health.stats.favoriteSentences, 0);
+});
+
+test('API clean-sheet startup, independent phrases and categorized sentences, favorites, and static assets', async (t) => {
+  const { app, baseUrl } = await startTestServer({ seed: false });
+  t.after(() => app.close());
+
+  // 1. Clean-sheet initial dataset (0 words, 0 sentences)
   const healthRes = await fetch(`${baseUrl}/api/health`);
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.stats.total, 14);
-  assert.equal(health.stats.favorites, 0);
+  assert.equal(health.stats.totalWords, 0);
+  assert.equal(health.stats.totalSentences, 0);
 
-  // 2. Alphabetical list in Sanskrit Varnamala order
-  const listRes = await fetch(`${baseUrl}/api/phrases?sort=sanskrit`);
-  assert.equal(listRes.status, 200);
-  const listData = await listRes.json();
-  assert.equal(listData.phrases.length, 14);
-  assert.equal(listData.phrases[0].word_devanagari, 'अग्निः');
-  assert.ok(listData.phrases[0].example_meaning.length > 0);
-  assert.equal(listData.phrases[listData.phrases.length - 1].word_devanagari, 'सूर्यः');
+  assert.equal((await fetch(`${baseUrl}/api/phrases/random`)).status, 404);
+  assert.equal((await fetch(`${baseUrl}/api/sentences/random`)).status, 404);
 
-  // 3. Validation rejects incomplete phrase
-  const badCreate = await fetch(`${baseUrl}/api/phrases`, {
+  // 2. Word Flashcard validation & creation (independent from sentences)
+  const badPhrase = await fetch(`${baseUrl}/api/phrases`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ word_devanagari: 'वृक्षः' }),
+    body: JSON.stringify({ word_devanagari: 'आकाशः' }),
   });
-  assert.equal(badCreate.status, 400);
-  const badBody = await badCreate.json();
-  assert.match(badBody.error, /Missing required fields/);
+  assert.equal(badPhrase.status, 400);
 
-  // 4. Create new phrase with all 7 required fields (including example_meaning)
-  const newPayload = {
-    word_devanagari: 'आकाशः',
-    meaning_english: 'Sky / Space',
-    example_devanagari: 'निर्मले आकाशे नक्षत्राणि शोभन्ते।',
-    example_meaning: 'Stars shine brightly in the clear sky.',
-    word_kannada: 'ಆಕಾಶಃ',
-    meaning_kannada: 'ಆಕಾಶ / ಗಗನ',
-    example_kannada: 'ನಿರ್ಮಲೇ ಆಕಾಶೇ ನಕ್ಷತ್ರಾಣಿ ಶೋಭಂತೇ।',
-    is_favorite: false,
-  };
-
-  const createRes = await fetch(`${baseUrl}/api/phrases`, {
+  const word1Res = await fetch(`${baseUrl}/api/phrases`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(newPayload),
+    body: JSON.stringify({
+      word_devanagari: 'सूर्यः',
+      meaning_english: 'The Sun',
+      example_devanagari: 'सूर्यः उदेति।',
+      example_meaning: 'The sun rises.',
+      word_kannada: 'ಸೂರ್ಯಃ',
+      meaning_kannada: 'ಸೂರ್ಯ',
+      example_kannada: 'ಸೂರ್ಯಃ ಉದೇತಿ।',
+    }),
   });
-  assert.equal(createRes.status, 201);
-  const createdData = await createRes.json();
-  const createdId = createdData.phrase.id;
-  assert.equal(createdData.phrase.word_devanagari, 'आकाशः');
-  assert.equal(createdData.phrase.example_meaning, 'Stars shine brightly in the clear sky.');
-  assert.equal(createdData.phrase.word_kannada, 'ಆಕಾಶಃ');
-  assert.equal(createdData.phrase.is_favorite, false);
-  assert.equal(createdData.stats.total, 15);
+  assert.equal(word1Res.status, 201);
+  const word1 = (await word1Res.json()).phrase;
 
-  // Verify it appears in proper alphabetical order right before आनन्दः
-  const afterAddRes = await fetch(`${baseUrl}/api/phrases?sort=sanskrit`);
-  const afterAddData = await afterAddRes.json();
-  const words = afterAddData.phrases.map((p) => p.word_devanagari);
-  const akashaIdx = words.indexOf('आकाशः');
-  const anandaIdx = words.indexOf('आनन्दः');
-  assert.ok(akashaIdx !== -1 && anandaIdx !== -1 && akashaIdx < anandaIdx);
-
-  // 5. Toggle favorite on newly added phrase and an existing phrase
-  const favRes = await fetch(`${baseUrl}/api/phrases/${createdId}/favorite`, {
-    method: 'PATCH',
+  const word2Res = await fetch(`${baseUrl}/api/phrases`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({}),
+    body: JSON.stringify({
+      word_devanagari: 'अग्निः',
+      meaning_english: 'Fire',
+      example_devanagari: 'अग्निः प्रज्वलति।',
+      example_meaning: 'Fire blazes.',
+      word_kannada: 'ಅಗ್ನಿಃ',
+      meaning_kannada: 'ಬೆಂಕಿ',
+      example_kannada: 'ಅಗ್ನಿಃ ಪ್ರಜ್ವಲತಿ।',
+    }),
   });
-  assert.equal(favRes.status, 200);
-  const favData = await favRes.json();
-  assert.equal(favData.phrase.is_favorite, true);
-  assert.equal(favData.stats.favorites, 1);
+  assert.equal(word2Res.status, 201);
+  const word2 = (await word2Res.json()).phrase;
 
-  await fetch(`${baseUrl}/api/phrases/1/favorite`, {
-    method: 'PATCH',
+  // Verify adding words did NOT add anything to sentences!
+  const sentencesAfterWords = await (await fetch(`${baseUrl}/api/sentences`)).json();
+  assert.equal(sentencesAfterWords.sentences.length, 0);
+
+  // Verify Sanskrit alphabetical order for words
+  const wordsList = await (await fetch(`${baseUrl}/api/phrases?sort=sanskrit`)).json();
+  assert.deepEqual(
+    wordsList.phrases.map((p) => p.word_devanagari),
+    ['अग्निः', 'सूर्यः']
+  );
+
+  // 3. Independent Random Sentences validation & categorized creation
+  const badSentence = await fetch(`${baseUrl}/api/sentences`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({}),
+    body: JSON.stringify({ sentence_devanagari: 'अहं गच्छामि।' }),
   });
+  assert.equal(badSentence.status, 400);
 
-  // Filter favorites only
-  const favListRes = await fetch(`${baseUrl}/api/phrases?favorites=1`);
-  const favListData = await favListRes.json();
-  assert.equal(favListData.phrases.length, 2);
-  assert.ok(favListData.phrases.some((p) => p.id === createdId));
+  const gachPayloads = [
+    {
+      category: 'Category 1: Gach Root',
+      sentence_devanagari: 'अहं गच्छामि।',
+      sentence_meaning: 'I go',
+      sentence_kannada: 'ಅಹಂ ಗಚ್ಛಾಮಿ।',
+    },
+    {
+      category: 'Category 1: Gach Root',
+      sentence_devanagari: 'त्वं गच्छसि।',
+      sentence_meaning: 'You go',
+      sentence_kannada: 'ತ್ವಂ ಗಚ್ಛಸಿ।',
+    },
+    {
+      category: 'Category 1: Gach Root',
+      sentence_devanagari: 'सः गच्छति।',
+      sentence_meaning: 'He goes',
+      sentence_kannada: 'ಸಃ ಗಚ್ಛತಿ।',
+    },
+  ];
 
-  // 6. Random flashcard endpoint excludes given ID & honors favorites filter
-  const randRes = await fetch(`${baseUrl}/api/phrases/random?favorites=1&excludeId=${createdId}`);
-  assert.equal(randRes.status, 200);
-  const randData = await randRes.json();
-  assert.equal(randData.phrase.is_favorite, true);
-  assert.notEqual(randData.phrase.id, createdId);
+  const sentenceIds = [];
+  for (const sPayload of gachPayloads) {
+    const sRes = await fetch(`${baseUrl}/api/sentences`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sPayload),
+    });
+    assert.equal(sRes.status, 201);
+    const sBody = await sRes.json();
+    assert.equal(sBody.sentence.category, 'Category 1: Gach Root');
+    sentenceIds.push(sBody.sentence.id);
+  }
 
-  // 7. Update phrase via PUT without is_favorite preserves existing favorite status
-  const { is_favorite: _omitted, ...editableFields } = newPayload;
-  const updateRes = await fetch(`${baseUrl}/api/phrases/${createdId}`, {
+  // Verify adding sentences did NOT add anything to words!
+  const wordsAfterSentences = await (await fetch(`${baseUrl}/api/phrases`)).json();
+  assert.equal(wordsAfterSentences.phrases.length, 2);
+
+  // 4. Independent favorite toggling on words & sentences
+  await fetch(`${baseUrl}/api/phrases/${word1.id}/favorite`, { method: 'PATCH', body: '{}' });
+  await fetch(`${baseUrl}/api/phrases/${word2.id}/favorite`, { method: 'PATCH', body: '{}' });
+  const randWord = await (
+    await fetch(`${baseUrl}/api/phrases/random?favorites=1&excludeId=${word1.id}`)
+  ).json();
+  assert.equal(randWord.phrase.id, word2.id);
+
+  await fetch(`${baseUrl}/api/sentences/${sentenceIds[0]}/favorite`, {
+    method: 'PATCH',
+    body: '{}',
+  });
+  const favSentences = await (await fetch(`${baseUrl}/api/sentences?favorites=1`)).json();
+  assert.equal(favSentences.sentences.length, 1);
+  assert.equal(favSentences.sentences[0].id, sentenceIds[0]);
+
+  // 5. Update & delete on independent sentence & word
+  const updSent = await fetch(`${baseUrl}/api/sentences/${sentenceIds[0]}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      ...editableFields,
-      meaning_english: 'The Sky / Firmament',
+      category: 'Gach Dhatu',
+      sentence_devanagari: 'अहं गृहं गच्छामि।',
+      sentence_meaning: 'I go home',
+      sentence_kannada: 'ಅಹಂ ಗೃಹಂ ಗಚ್ಛಾಮಿ।',
     }),
   });
-  assert.equal(updateRes.status, 200);
-  const updatedData = await updateRes.json();
-  assert.equal(updatedData.phrase.meaning_english, 'The Sky / Firmament');
-  assert.equal(updatedData.phrase.is_favorite, true);
+  assert.equal(updSent.status, 200);
+  const updSentData = await updSent.json();
+  assert.equal(updSentData.sentence.category, 'Gach Dhatu');
+  assert.equal(updSentData.sentence.is_favorite, true);
 
-  // 8. Delete phrase via DELETE
-  const delRes = await fetch(`${baseUrl}/api/phrases/${createdId}`, { method: 'DELETE' });
-  assert.equal(delRes.status, 200);
-  const getDeleted = await fetch(`${baseUrl}/api/phrases/${createdId}`);
-  assert.equal(getDeleted.status, 404);
+  assert.equal(
+    (await fetch(`${baseUrl}/api/sentences/${sentenceIds[0]}`, { method: 'DELETE' })).status,
+    200
+  );
+  assert.equal((await fetch(`${baseUrl}/api/sentences/${sentenceIds[0]}`)).status, 404);
+  assert.equal(
+    (await fetch(`${baseUrl}/api/phrases/${word1.id}`, { method: 'DELETE' })).status,
+    200
+  );
 
-  // 9. Static assets serve properly
+  // 6. Static assets serve properly
   for (const assetPath of [
     '/',
     '/css/styles.css',
@@ -134,7 +196,9 @@ test('API full CRUD, favorites, random flashcards, alphabetical sorting, and sta
     '/js/deck.js',
     '/js/github-sync.js',
     '/shared/transliterate.js',
+    '/shared/phrase-schema.js',
     '/data/phrases.json',
+    '/data/sentences.json',
   ]) {
     const res = await fetch(`${baseUrl}${assetPath}`);
     assert.equal(res.status, 200, `Expected 200 for ${assetPath}`);

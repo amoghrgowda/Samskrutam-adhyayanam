@@ -8,11 +8,18 @@ export const REQUIRED_PHRASE_FIELDS = [
   ['example_kannada', 'Kannada transliteration of the example sentence'],
 ];
 
-/**
- * Validates and trims all required phrase fields.
- * Throws an Error with `.status = 400` when fields are missing or empty.
- */
-export function validatePhraseFields(payload) {
+export const REQUIRED_SENTENCE_FIELDS = [
+  ['sentence_devanagari', 'Sanskrit sentence (Devanagari)'],
+  ['sentence_meaning', 'Meaning of the sentence'],
+  ['sentence_kannada', 'Kannada transliteration of the sentence'],
+];
+
+export function normalizeCategory(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim().replace(/\s+/g, ' ');
+}
+
+function validateRequiredFields(payload, requiredFields) {
   if (!payload || typeof payload !== 'object') {
     const err = new Error('Request body must be a JSON object.');
     err.status = 400;
@@ -22,7 +29,7 @@ export function validatePhraseFields(payload) {
   const cleaned = {};
   const missing = [];
 
-  for (const [key, label] of REQUIRED_PHRASE_FIELDS) {
+  for (const [key, label] of requiredFields) {
     const raw = payload[key];
     const value = typeof raw === 'string' ? raw.trim() : '';
     if (!value) {
@@ -38,5 +45,21 @@ export function validatePhraseFields(payload) {
     throw err;
   }
 
+  return cleaned;
+}
+
+/**
+ * Validates and trims all required Word Flashcard fields.
+ */
+export function validatePhraseFields(payload) {
+  return validateRequiredFields(payload, REQUIRED_PHRASE_FIELDS);
+}
+
+/**
+ * Validates and trims all required Random Sentence fields plus optional category.
+ */
+export function validateSentenceFields(payload) {
+  const cleaned = validateRequiredFields(payload, REQUIRED_SENTENCE_FIELDS);
+  cleaned.category = normalizeCategory(payload.category);
   return cleaned;
 }

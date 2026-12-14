@@ -23,15 +23,15 @@
               <span class="devanagari">संस्कृताध्ययनम्</span>
               <span class="brand-subtitle">Samskrutham Adhyayanam</span>
             </h1>
-            <p class="brand-tagline">Sanskrit Flashcards with Devanagari &amp; Kannada Transliteration</p>
+            <p class="brand-tagline">Sanskrit Flashcards &amp; Sentence Revision with Devanagari &amp; Kannada</p>
           </div>
         </div>
 
         <div class="header-meta">
           <div class="stats-pill" aria-live="polite">
-            <span id="stat-total">0 Words</span>
+            <span id="stat-words">0 Words</span>
             <span class="dot" aria-hidden="true">·</span>
-            <span id="stat-favorites" class="stat-fav">★ 0 Favorites</span>
+            <span id="stat-sentences">0 Sentences</span>
           </div>
         </div>
       </div>
@@ -89,7 +89,7 @@
     </header>
 
     <main class="main-content">
-      <!-- ==================== VIEW 1: RANDOM FLASHCARDS ==================== -->
+      <!-- ==================== VIEW 1: RANDOM FLASHCARDS (WORDS) ==================== -->
       <section
         id="view-flashcards"
         class="view-panel is-active"
@@ -97,7 +97,7 @@
         aria-labelledby="tab-flashcards"
       >
         <div class="toolbar flashcard-toolbar">
-          <div class="segmented-control" role="group" aria-label="Deck Filter">
+          <div class="segmented-control" role="group" aria-label="Word Deck Filter">
             <button type="button" class="seg-btn is-active" id="deck-filter-all" data-deck="all">
               All Words (<span id="deck-count-all">0</span>)
             </button>
@@ -112,7 +112,7 @@
               <span>Show Kannada on Front</span>
             </label>
             <span class="progress-badge" id="deck-progress">Card 0 of 0</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-reshuffle" title="Reshuffle deck">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-reshuffle" title="Reshuffle word deck">
               ↻ Reshuffle
             </button>
           </div>
@@ -124,7 +124,7 @@
             class="flashcard"
             tabindex="0"
             role="button"
-            aria-label="Flashcard — click or press Space to flip"
+            aria-label="Word flashcard — click or press Space to flip"
           >
             <div class="flashcard-inner">
               <!-- FRONT FACE -->
@@ -232,18 +232,18 @@
 
         <div id="flashcard-empty" class="empty-state hidden">
           <div class="empty-icon" aria-hidden="true">☆</div>
-          <h2 id="flashcard-empty-title">No favorite flashcards yet</h2>
+          <h2 id="flashcard-empty-title">No Sanskrit words added yet</h2>
           <p id="flashcard-empty-desc">
-            Star any word while studying or in the Alphabetical Index to build your personal Favorites deck.
+            Head to Admin Studio to add your first Sanskrit word, meaning, example usage, and Kannada transliterations.
           </p>
           <div class="empty-actions">
-            <button type="button" class="btn btn-primary" id="btn-empty-show-all">Study All Words</button>
-            <button type="button" class="btn btn-secondary" id="btn-empty-open-admin">+ Add New Phrase</button>
+            <button type="button" class="btn btn-primary hidden" id="btn-empty-show-all">Study All Words</button>
+            <button type="button" class="btn btn-primary" id="btn-empty-open-admin">+ Add Word Flashcard</button>
           </div>
         </div>
       </section>
 
-      <!-- ==================== VIEW 2: ALPHABETICAL INDEX ==================== -->
+      <!-- ==================== VIEW 2: ALPHABETICAL INDEX (WORDS) ==================== -->
       <section
         id="view-directory"
         class="view-panel"
@@ -255,7 +255,7 @@
           <div>
             <h2>Every Added Word — Alphabetical Order</h2>
             <p class="section-subtitle">
-              Browse all <strong id="dir-total-count">0</strong> words and phrases in Sanskrit Varnamala, Kannada, or English order.
+              Browse all <strong id="dir-total-count">0</strong> words in Sanskrit Varnamala, Kannada, or English order.
             </p>
           </div>
 
@@ -272,8 +272,8 @@
               type="search"
               id="dir-search"
               class="input search-input"
-              placeholder="Search Devanagari, Kannada, or English meaning..."
-              aria-label="Search words and phrases"
+              placeholder="Search Devanagari, Kannada, or English..."
+              aria-label="Search words"
             />
           </div>
 
@@ -289,9 +289,12 @@
 
         <div id="directory-empty" class="empty-state hidden">
           <div class="empty-icon" aria-hidden="true">अ</div>
-          <h2>No matching words found</h2>
-          <p>Try clearing your search filter or add a new Sanskrit phrase in Admin Studio.</p>
-          <button type="button" class="btn btn-secondary" id="btn-dir-reset">Reset Filters</button>
+          <h2 id="dir-empty-title">Your word collection is empty</h2>
+          <p id="dir-empty-desc">Add your first Sanskrit word flashcard in Admin Studio to see it listed alphabetically here.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-secondary hidden" id="btn-dir-reset">Reset Filters</button>
+            <button type="button" class="btn btn-primary" id="btn-dir-open-admin">+ Add Word Flashcard</button>
+          </div>
         </div>
       </section>
 
@@ -303,14 +306,85 @@
         aria-labelledby="tab-admin"
         hidden
       >
-        <div class="admin-layout">
-          <!-- Left: Intuitive Authoring Form -->
+        <div class="admin-top-bar">
+          <div class="segmented-control" role="group" aria-label="Admin Section">
+            <button type="button" class="seg-btn is-active" id="admin-tab-words" data-admin-mode="words">
+              ❖ Word Flashcards (<span id="admin-word-badge">0</span>)
+            </button>
+            <button type="button" class="seg-btn" id="admin-tab-sentences" data-admin-mode="sentences">
+              ❞ Random Sentences (<span id="admin-sentence-badge">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div id="gh-admin-panel" class="gh-panel hidden">
+          <div class="gh-panel-head">
+            <div>
+              <h3 class="gh-title">GitHub Pages Publishing</h3>
+              <p class="gh-subtitle">
+                Connect a repository token once to publish words &amp; sentences directly to everyone.
+              </p>
+            </div>
+            <span id="gh-status-pill" class="gh-status-pill is-disconnected">
+              Not Connected
+            </span>
+          </div>
+
+          <div id="gh-config-fields" class="gh-grid">
+            <div class="field">
+              <label for="gh-owner">GitHub Username / Owner</label>
+              <input type="text" id="gh-owner" class="input input-sm" placeholder="e.g., your-username" />
+            </div>
+            <div class="field">
+              <label for="gh-repo">Repository Name</label>
+              <input type="text" id="gh-repo" class="input input-sm" placeholder="e.g., Samskrutam-adhyayanam" />
+            </div>
+            <div class="field">
+              <label for="gh-branch">Branch</label>
+              <input type="text" id="gh-branch" class="input input-sm" value="main" placeholder="main" />
+            </div>
+            <div class="field">
+              <label for="gh-token">Fine-Grained Personal Access Token</label>
+              <input
+                type="password"
+                id="gh-token"
+                class="input input-sm"
+                placeholder="github_pat_..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="gh-actions-row">
+            <div class="gh-btn-group">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-gh-connect">
+                Connect &amp; Sync
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-gh-disconnect">
+                Disconnect Token
+              </button>
+            </div>
+            <span class="gh-local-note">Stored only in this browser.</span>
+          </div>
+
+          <details class="gh-help-details">
+            <summary>How to get a safe 1-repository Admin token (30 seconds)</summary>
+            <ol>
+              <li>Open GitHub → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>.</li>
+              <li>Set <strong>Repository access</strong> to <em>Only select repositories</em> and choose this website's repository.</li>
+              <li>Under <strong>Repository permissions</strong>, set <strong>Contents</strong> to <em>Read and write</em>, then generate and paste the token above.</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- ===== ADMIN SUB-MODE A: WORD FLASHCARDS ===== -->
+        <div id="admin-word-panel" class="admin-layout">
           <div class="admin-form-card">
             <div class="admin-card-head">
               <div>
-                <h2 id="admin-form-title">Add New Sanskrit Phrase</h2>
+                <h2 id="admin-form-title">Add New Word Flashcard</h2>
                 <p class="section-subtitle">
-                  Enter the Devanagari word, meaning, usage, and Kannada transliterations below.
+                  Adds to <strong>Random Flashcards</strong> &amp; <strong>Alphabetical Index</strong> (separate from Random Sentences).
                 </p>
               </div>
               <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-cancel-edit">
@@ -318,71 +392,11 @@
               </button>
             </div>
 
-            <div id="gh-admin-panel" class="gh-panel hidden">
-              <div class="gh-panel-head">
-                <div>
-                  <h3 class="gh-title">GitHub Pages Publishing</h3>
-                  <p class="gh-subtitle">
-                    Connect a repository token once to publish new words directly to everyone.
-                  </p>
-                </div>
-                <span id="gh-status-pill" class="gh-status-pill is-disconnected">
-                  Not Connected
-                </span>
-              </div>
-
-              <div id="gh-config-fields" class="gh-grid">
-                <div class="field">
-                  <label for="gh-owner">GitHub Username / Owner</label>
-                  <input type="text" id="gh-owner" class="input input-sm" placeholder="e.g., your-username" />
-                </div>
-                <div class="field">
-                  <label for="gh-repo">Repository Name</label>
-                  <input type="text" id="gh-repo" class="input input-sm" placeholder="e.g., samskrutham-adhyayanam" />
-                </div>
-                <div class="field">
-                  <label for="gh-branch">Branch</label>
-                  <input type="text" id="gh-branch" class="input input-sm" value="main" placeholder="main" />
-                </div>
-                <div class="field">
-                  <label for="gh-token">Fine-Grained Personal Access Token</label>
-                  <input
-                    type="password"
-                    id="gh-token"
-                    class="input input-sm"
-                    placeholder="github_pat_..."
-                    autocomplete="off"
-                  />
-                </div>
-              </div>
-
-              <div class="gh-actions-row">
-                <div class="gh-btn-group">
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-gh-connect">
-                    Connect &amp; Sync
-                  </button>
-                  <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-gh-disconnect">
-                    Disconnect Token
-                  </button>
-                </div>
-                <span class="gh-local-note">Stored only in this browser.</span>
-              </div>
-
-              <details class="gh-help-details">
-                <summary>How to get a safe 1-repository Admin token (30 seconds)</summary>
-                <ol>
-                  <li>Open GitHub → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>.</li>
-                  <li>Set <strong>Repository access</strong> to <em>Only select repositories</em> and choose this website's repository.</li>
-                  <li>Under <strong>Repository permissions</strong>, set <strong>Contents</strong> to <em>Read and write</em>, then generate and paste the token above.</li>
-                </ol>
-              </details>
-            </div>
-
             <form id="phrase-form" novalidate>
               <input type="hidden" id="editing-id" value="" />
 
               <fieldset class="form-group-box">
-                <legend>1. Sanskrit (Devanagari) &amp; Meaning</legend>
+                <legend>1. Sanskrit (Devanagari) &amp; Meanings</legend>
 
                 <div class="field">
                   <label for="input-word-dev">
@@ -506,7 +520,7 @@
                 <div class="form-actions">
                   <button type="button" class="btn btn-secondary" id="btn-clear-form">Clear</button>
                   <button type="submit" class="btn btn-primary" id="btn-submit-phrase">
-                    Save &amp; Add Phrase
+                    Save Word Flashcard
                   </button>
                 </div>
               </div>
@@ -515,11 +529,10 @@
             </form>
           </div>
 
-          <!-- Right: Live Preview + Existing Phrases Manager -->
           <div class="admin-side-col">
             <div class="preview-panel">
               <div class="preview-head">
-                <h3>Live Flashcard Preview</h3>
+                <h3>Live Word Flashcard Preview</h3>
                 <span class="preview-badge">Updates as you type</span>
               </div>
               <div class="preview-card">
@@ -546,22 +559,189 @@
 
             <div class="manage-panel">
               <div class="manage-head">
-                <h3>Manage Added Phrases (<span id="manage-count">0</span>)</h3>
+                <h3>Manage Word Flashcards (<span id="manage-count">0</span>)</h3>
                 <input
                   type="search"
                   id="manage-search"
                   class="input input-sm"
                   placeholder="Filter list..."
-                  aria-label="Filter managed phrases"
+                  aria-label="Filter managed word flashcards"
                 />
               </div>
               <div id="manage-list" class="manage-list"></div>
             </div>
           </div>
         </div>
+
+        <!-- ===== ADMIN SUB-MODE B: RANDOM SENTENCES ===== -->
+        <div id="admin-sentence-panel" class="admin-layout hidden">
+          <div class="admin-form-card">
+            <div class="admin-card-head">
+              <div>
+                <h2 id="sent-form-title">Add New Sentence for Daily Revision</h2>
+                <p class="section-subtitle">
+                  Completely independent from Word Flashcards. Group related sentences (e.g., Gach root) into one category.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-sent-cancel-edit">
+                Cancel Edit
+              </button>
+            </div>
+
+            <form id="sentence-form" novalidate>
+              <input type="hidden" id="sent-editing-id" value="" />
+
+              <fieldset class="form-group-box">
+                <legend>1. Category / Group (Optional)</legend>
+
+                <div class="field">
+                  <div class="category-label-row">
+                    <label for="sent-input-category">
+                      Categorize Related Sentences Together
+                    </label>
+                    <label class="toggle-chip toggle-chip-sm" for="toggle-keep-category">
+                      <input type="checkbox" id="toggle-keep-category" checked />
+                      <span>Keep category after saving</span>
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    id="sent-input-category"
+                    name="category"
+                    class="input"
+                    list="sent-category-suggestions"
+                    placeholder="e.g., Category 1: Gach Root"
+                    autocomplete="off"
+                  />
+                  <datalist id="sent-category-suggestions"></datalist>
+                  <div id="sent-category-chips" class="category-chips hidden" aria-label="Existing sentence categories"></div>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-group-box">
+                <legend>2. Sentence, Meaning &amp; Kannada Transliteration</legend>
+
+                <div class="field">
+                  <label for="sent-input-dev">
+                    Sanskrit Sentence (Devanagari) <span class="req">*</span>
+                  </label>
+                  <textarea
+                    id="sent-input-dev"
+                    name="sentence_devanagari"
+                    class="input devanagari input-lg"
+                    rows="2"
+                    placeholder="e.g., अहं गच्छामि।"
+                    required
+                  ></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="sent-input-meaning">
+                    Meaning of the Sentence <span class="req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="sent-input-meaning"
+                    name="sentence_meaning"
+                    class="input"
+                    placeholder="e.g., I go"
+                    required
+                  />
+                </div>
+
+                <div class="translit-helper-bar">
+                  <label class="toggle-chip toggle-chip-sm" for="toggle-sent-auto-translit">
+                    <input type="checkbox" id="toggle-sent-auto-translit" checked />
+                    <span>Auto-transliterate Kannada as I type</span>
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-sent-auto-translit">
+                    ↻ Fill Kannada from Devanagari
+                  </button>
+                </div>
+
+                <div class="field">
+                  <label for="sent-input-kan">
+                    Kannada Transliteration of Sentence <span class="req">*</span>
+                  </label>
+                  <textarea
+                    id="sent-input-kan"
+                    name="sentence_kannada"
+                    class="input kannada"
+                    rows="2"
+                    placeholder="e.g., ಅಹಂ ಗಚ್ಛಾಮಿ।"
+                    required
+                  ></textarea>
+                </div>
+              </fieldset>
+
+              <div class="form-footer-row">
+                <label class="toggle-chip" for="sent-input-favorite">
+                  <input type="checkbox" id="sent-input-favorite" name="is_favorite" />
+                  <span>★ Mark as Favorite</span>
+                </label>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-secondary" id="btn-sent-clear-form">Clear</button>
+                  <button type="submit" class="btn btn-primary" id="btn-submit-sentence">
+                    Save Sentence
+                  </button>
+                </div>
+              </div>
+
+              <div id="sent-form-feedback" class="form-feedback hidden" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <div class="admin-side-col">
+            <div class="preview-panel">
+              <div class="preview-head">
+                <h3>Live Sentence Card Preview</h3>
+                <span class="preview-badge">Updates as you type</span>
+              </div>
+              <div class="preview-card">
+                <div class="preview-front">
+                  <span class="category-badge hidden" id="prev-sent-category"></span>
+                  <div class="preview-key">Front (Prompt)</div>
+                  <div class="preview-sent-meaning" id="prev-sent-meaning">I go</div>
+                </div>
+                <div class="preview-divider"></div>
+                <div class="preview-back">
+                  <div class="preview-row">
+                    <span class="preview-key">Back (Sanskrit Answer)</span>
+                    <span class="devanagari preview-sent-dev" id="prev-sent-dev">अहं गच्छामि।</span>
+                    <span class="kannada preview-sub" id="prev-sent-kan">ಅಹಂ ಗಚ್ಛಾಮಿ।</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="manage-panel">
+              <div class="manage-head">
+                <h3>Manage Sentences (<span id="sent-manage-count">0</span>)</h3>
+                <div class="manage-filters">
+                  <select
+                    id="sent-manage-category"
+                    class="input input-sm category-select"
+                    aria-label="Filter managed sentences by category"
+                  >
+                    <option value="ALL">All Categories</option>
+                  </select>
+                  <input
+                    type="search"
+                    id="sent-manage-search"
+                    class="input input-sm"
+                    placeholder="Filter sentences..."
+                    aria-label="Filter managed sentences"
+                  />
+                </div>
+              </div>
+              <div id="sent-manage-list" class="manage-list"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- ==================== VIEW 4: RANDOM SENTENCES ==================== -->
+      <!-- ==================== VIEW 4: RANDOM SENTENCES (INDEPENDENT) ==================== -->
       <section
         id="view-sentences"
         class="view-panel"
@@ -601,6 +781,13 @@
           </div>
 
           <div class="toolbar-right">
+            <select
+              id="sent-category-filter"
+              class="input input-sm category-select"
+              aria-label="Filter random sentences by category"
+            >
+              <option value="ALL">All Categories (0)</option>
+            </select>
             <label class="toggle-chip hidden" id="sent-kannada-toggle-wrap" for="toggle-sent-front-kannada">
               <input type="checkbox" id="toggle-sent-front-kannada" checked />
               <span>Show Kannada on Front</span>
@@ -624,7 +811,10 @@
               <!-- FRONT FACE -->
               <div class="flashcard-face flashcard-front">
                 <div class="card-header-row">
-                  <span class="card-label" id="sc-front-label">How do you say this in Sanskrit?</span>
+                  <div class="card-header-left">
+                    <span class="card-label" id="sc-front-label">How do you say this in Sanskrit?</span>
+                    <span class="category-badge hidden" id="sc-front-category"></span>
+                  </div>
                   <button
                     type="button"
                     class="fav-btn"
@@ -644,12 +834,6 @@
                     <span class="script-tag">Kannada</span>
                     <span class="front-kannada kannada" id="sc-front-kannada">—</span>
                   </div>
-                  <div class="sentence-hint-wrap" id="sc-front-hint-wrap">
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-sent-hint">
-                      Show Word Hint
-                    </button>
-                    <span class="sentence-hint-pill hidden" id="sc-front-hint-text"></span>
-                  </div>
                 </div>
 
                 <div class="card-footer-hint">
@@ -660,7 +844,10 @@
               <!-- BACK FACE -->
               <div class="flashcard-face flashcard-back">
                 <div class="card-header-row">
-                  <span class="card-label" id="sc-back-label">Sanskrit Sentence &amp; Meaning</span>
+                  <div class="card-header-left">
+                    <span class="card-label" id="sc-back-label">Sanskrit Sentence &amp; Meaning</span>
+                    <span class="category-badge hidden" id="sc-back-category"></span>
+                  </div>
                   <button
                     type="button"
                     class="fav-btn"
@@ -676,36 +863,25 @@
 
                 <div class="card-back-grid">
                   <div class="info-box info-box-example">
-                    <div class="info-box-label">Sanskrit Sentence / Usage</div>
+                    <div class="info-box-label">Sanskrit Sentence</div>
                     <div class="example-block">
                       <span class="script-tag script-tag-dev">Devanagari</span>
-                      <p class="sentence-answer-dev devanagari" id="sc-back-example-dev">—</p>
+                      <p class="sentence-answer-dev devanagari" id="sc-back-dev">—</p>
                     </div>
                     <div class="example-block">
                       <span class="script-tag">Kannada Transliteration</span>
-                      <p class="sentence-answer-kan kannada" id="sc-back-example-kan">—</p>
-                    </div>
-                    <div class="example-block">
-                      <span class="script-tag">Meaning</span>
-                      <p class="example-meaning" id="sc-back-example-meaning">—</p>
+                      <p class="sentence-answer-kan kannada" id="sc-back-kan">—</p>
                     </div>
                   </div>
 
                   <div class="info-box">
-                    <div class="info-box-label">Root Word / Phrase Context</div>
-                    <div class="sentence-root-row">
-                      <span class="back-word-dev devanagari" id="sc-back-word-dev">—</span>
-                      <span class="back-word-sep" aria-hidden="true">·</span>
-                      <span class="back-word-kan kannada" id="sc-back-word-kan">—</span>
-                      <span class="back-word-sep" aria-hidden="true">—</span>
-                      <span class="sentence-root-meaning" id="sc-back-meaning-en">—</span>
-                      <span class="meaning-kannada kannada" id="sc-back-meaning-kan">—</span>
-                    </div>
+                    <div class="info-box-label">Meaning</div>
+                    <p class="example-meaning" id="sc-back-meaning">—</p>
                   </div>
                 </div>
 
                 <div class="card-footer-actions">
-                  <button type="button" class="link-btn" id="btn-sc-edit">Edit in Admin</button>
+                  <button type="button" class="link-btn" id="btn-sc-edit">Edit Sentence in Admin</button>
                   <span class="hint-text">Press <kbd>Space</kbd> to flip back</span>
                 </div>
               </div>
@@ -739,13 +915,13 @@
 
         <div id="sentence-empty" class="empty-state hidden">
           <div class="empty-icon" aria-hidden="true">❞</div>
-          <h2 id="sent-empty-title">No favorite sentences yet</h2>
+          <h2 id="sent-empty-title">No Sanskrit sentences added yet</h2>
           <p id="sent-empty-desc">
-            Star any sentence or word while studying to build your personal Favorites sentence deck.
+            Head to Admin Studio → Random Sentences to add sentences and group them by category.
           </p>
           <div class="empty-actions">
-            <button type="button" class="btn btn-primary" id="btn-sent-empty-all">Study All Sentences</button>
-            <button type="button" class="btn btn-secondary" id="btn-sent-empty-admin">+ Add New Sentence</button>
+            <button type="button" class="btn btn-primary hidden" id="btn-sent-empty-all">Study All Sentences</button>
+            <button type="button" class="btn btn-primary" id="btn-sent-empty-admin">+ Add Random Sentence</button>
           </div>
         </div>
       </section>
