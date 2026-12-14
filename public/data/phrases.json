@@ -163,5 +163,16 @@
     "meaning_kannada": "ಅವಲೋಕಿಸು / ನೋಡು",
     "example_kannada": "ಸಂಜಯೋ ವಾನರಂ ಪಶ್ಯತಿ",
     "is_favorite": false
+  },
+  {
+    "id": 16,
+    "word_devanagari": "किं",
+    "meaning_english": "What?",
+    "example_devanagari": "किं वानरः सुखी?",
+    "example_meaning": "Is the monkey happy?",
+    "word_kannada": "ಕಿಂ",
+    "meaning_kannada": "ಏನು? / ಹೇಗೆ?",
+    "example_kannada": "ಕಿಂ ವಾನರಃ ಸುಖೀ?",
+    "is_favorite": false
   }
 ]
