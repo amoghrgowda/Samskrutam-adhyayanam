@@ -6,5 +6,13 @@
     "sentence_kannada": "ಅಹಂ ಗಚ್ಛಾಮಿ",
     "category": "Category 1: Gam root",
     "is_favorite": false
+  },
+  {
+    "id": 2,
+    "sentence_devanagari": "त्वम् गच्छसि",
+    "sentence_meaning": "You go",
+    "sentence_kannada": "ತ್ವಮ್ ಗಚ್ಛಸಿ",
+    "category": "Category 1: Gam root",
+    "is_favorite": false
   }
 ]
