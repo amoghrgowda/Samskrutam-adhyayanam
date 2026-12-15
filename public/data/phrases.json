@@ -174,5 +174,16 @@
     "meaning_kannada": "ಏನು? / ಹೇಗೆ?",
     "example_kannada": "ಕಿಂ ವಾನರಃ ಸುಖೀ?",
     "is_favorite": false
+  },
+  {
+    "id": 17,
+    "word_devanagari": "द्रष्टुम्",
+    "meaning_english": "To see",
+    "example_devanagari": "संजयो मयूरं न द्रष्टुम् इच्छति",
+    "example_meaning": "Sanjaya doesn't want to see a peacock",
+    "word_kannada": "ದ್ರಷ್ಟುಮ್",
+    "meaning_kannada": "ನೋಡಲು / ಕಾಣಲು",
+    "example_kannada": "ಸಂಜಯೋ ಮಯೂರಂ ನ ದ್ರಷ್ಟುಮ್ ಇಚ್ಛತಿ",
+    "is_favorite": false
   }
 ]
