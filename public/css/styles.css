@@ -199,6 +199,20 @@ body {
   font-size: 1rem;
 }
 
+.nav-draft-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gold-active);
+  color: #fffdf8;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* ==================== MAIN & TOOLBARS ==================== */
 .main-content {
   width: 100%;
@@ -1146,6 +1160,73 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.gh-drafts-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.1rem;
+  margin-bottom: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.gh-drafts-bar.has-pending {
+  background: var(--bg-gold-soft);
+  border-color: var(--gold-active);
+}
+
+.gh-drafts-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.96rem;
+}
+
+.gh-drafts-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sage);
+}
+
+.gh-drafts-bar.has-pending .gh-drafts-dot {
+  background: var(--gold-active);
+}
+
+.gh-drafts-detail {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.gh-drafts-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.gh-commit-input {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.draft-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8b5800;
+  background: var(--bg-gold-soft);
+  border: 1px solid rgba(198, 134, 22, 0.4);
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
 }
 
 .form-group-box {

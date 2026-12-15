@@ -22,6 +22,7 @@ It runs seamlessly in **two modes**:
   - Filter by **Category / Group** (for example, keeping `अहं गच्छामि`, `त्वं गच्छसि`, `सः गच्छति` together in one category) or **★ Favorites**, with **↻ Practice Again Soon** re-queueing and keyboard shortcuts.
 - **Admin Studio (`Admin Studio` tab)**
   - Separate sub-tabs for **Word Flashcards** (7 fields) and **Random Sentences** (Category + Sanskrit sentence + Meaning + Kannada transliteration, with auto-suggestions, 1-click category chips, and *Keep category after saving*).
+  - In GitHub Pages mode, edits, additions, and deletions stage locally as immediately studyable **Drafts** (`localStorage`) so you can add multiple words and sentences and publish everything together in **1 Git commit**.
 
 ## Deploying on GitHub Pages (Free & Serverless)
 
@@ -33,7 +34,7 @@ It runs seamlessly in **two modes**:
    - Go to GitHub **Settings → Developer settings → Personal access tokens → Fine-grained tokens**.
    - Click **Generate new token**, set **Repository access** to **Only select repositories** (choose this repo), and under **Repository permissions** set **Contents** to **Read and write**.
    - Open your live GitHub Pages site → **Admin Studio** → paste the token (Owner and Repository auto-detect on `*.github.io`) and click **Connect & Sync**.
-   - Your token stays strictly inside your own browser (`localStorage`). Every time you add, edit, or delete a phrase, Admin Studio commits directly to `public/data/phrases.json` and GitHub Pages republishes it globally in ~30–60 seconds.
+   - Your token stays strictly inside your own browser (`localStorage`). Whenever you add, edit, or delete words or sentences, changes stage locally as drafts (stored in your browser and immediately studyable) without creating extra commits. Once ready, click **Publish All Changes in 1 Commit** to commit all staged word (`public/data/phrases.json`) and sentence (`public/data/sentences.json`) changes together in one atomic commit, triggering a single GitHub Pages rebuild (~30–60 seconds).
 
 ## Running Locally (Optional)
 

@@ -19,10 +19,13 @@ import {
   syncDeckWithPhrases,
 } from './deck.js';
 import {
+  applyPendingDraftsLocally,
   detectGitHubPagesRepo,
+  enqueueDraftOp,
   fetchRepoJsonFromGitHub,
+  getNextDraftTempId,
   mergeFavoritesWithOverrides,
-  mutateRepoJsonOnGitHub,
+  publishBatchToGitHub,
   validateClientPhrasePayload,
   validateClientSentencePayload,
 } from './github-sync.js';
@@ -31,6 +34,7 @@ const STORAGE_KEYS = {
   wordFavorites: 'samskrutham_favorites_v1',
   sentenceFavorites: 'samskrutham_sentence_favorites_v1',
   ghConfig: 'samskrutham_gh_admin_v1',
+  pendingOps: 'samskrutham_pending_ops_v1',
 };
 
 const state = {
@@ -45,6 +49,10 @@ const state = {
   },
   ghConnected: false,
   isSaving: false,
+  remotePhrases: [],
+  remoteSentences: [],
+  pendingOps: [],
+  pendingDiscardConfirm: false,
 
   // Independent collections
   allPhrases: [],
@@ -141,6 +149,7 @@ const el = {
   btnDirOpenAdmin: document.getElementById('btn-dir-open-admin'),
 
   // Admin shared & switcher
+  navDraftBadge: document.getElementById('nav-draft-badge'),
   adminTabWords: document.getElementById('admin-tab-words'),
   adminTabSentences: document.getElementById('admin-tab-sentences'),
   adminWordBadge: document.getElementById('admin-word-badge'),
@@ -155,6 +164,13 @@ const el = {
   ghToken: document.getElementById('gh-token'),
   btnGhConnect: document.getElementById('btn-gh-connect'),
   btnGhDisconnect: document.getElementById('btn-gh-disconnect'),
+  ghDraftsBar: document.getElementById('gh-drafts-bar'),
+  ghDraftsCount: document.getElementById('gh-drafts-count'),
+  ghDraftsDetail: document.getElementById('gh-drafts-detail'),
+  ghCommitMessage: document.getElementById('gh-commit-message'),
+  btnGhPublishBatch: document.getElementById('btn-gh-publish-batch'),
+  btnGhDiscardDrafts: document.getElementById('btn-gh-discard-drafts'),
+  ghBatchFeedback: document.getElementById('gh-batch-feedback'),
 
   // Admin Word Form
   adminFormTitle: document.getElementById('admin-form-title'),
@@ -798,6 +814,12 @@ function renderManageWordsList() {
     wKan.className = 'kannada preview-sub';
     wKan.textContent = item.word_kannada;
     title.append(wDev, wKan);
+    if (item.isDraft) {
+      const draftPill = document.createElement('span');
+      draftPill.className = 'draft-pill';
+      draftPill.textContent = 'Draft';
+      title.appendChild(draftPill);
+    }
 
     const sub = document.createElement('div');
     sub.className = 'manage-item-sub';
@@ -880,6 +902,12 @@ function renderManageSentencesList() {
       catBadge.className = 'category-badge';
       catBadge.textContent = item.category;
       title.appendChild(catBadge);
+    }
+    if (item.isDraft) {
+      const draftPill = document.createElement('span');
+      draftPill.className = 'draft-pill';
+      draftPill.textContent = 'Draft';
+      title.appendChild(draftPill);
     }
 
     const sub = document.createElement('div');
@@ -1000,9 +1028,7 @@ function resetWordForm() {
   el.toggleAutoTranslit.checked = state.autoTranslitWord;
   el.adminFormTitle.textContent = 'Add New Word Flashcard';
   el.btnSubmitPhrase.textContent =
-    state.backendMode === 'github-pages'
-      ? 'Save & Publish Word to GitHub'
-      : 'Save Word Flashcard';
+    state.backendMode === 'github-pages' ? 'Save Word (Stage Draft)' : 'Save Word Flashcard';
   el.btnCancelEdit.classList.add('hidden');
   updateWordPreview();
 }
@@ -1019,7 +1045,7 @@ function resetSentenceForm({ preserveCategory = false } = {}) {
   el.toggleSentAutoTranslit.checked = state.autoTranslitSentence;
   el.sentFormTitle.textContent = 'Add New Sentence for Daily Revision';
   el.btnSubmitSentence.textContent =
-    state.backendMode === 'github-pages' ? 'Save & Publish Sentence to GitHub' : 'Save Sentence';
+    state.backendMode === 'github-pages' ? 'Save Sentence (Stage Draft)' : 'Save Sentence';
   el.btnSentCancelEdit.classList.add('hidden');
   renderSentenceCategoryHelpers();
   updateSentencePreview();
@@ -1041,7 +1067,7 @@ function startEditingWord(phrase) {
 
   el.adminFormTitle.textContent = `Edit Word: ${phrase.word_devanagari}`;
   el.btnSubmitPhrase.textContent =
-    state.backendMode === 'github-pages' ? 'Save & Publish Word Changes' : 'Save Word Changes';
+    state.backendMode === 'github-pages' ? 'Update Word Draft' : 'Save Word Changes';
   el.btnCancelEdit.classList.remove('hidden');
   el.formFeedback.classList.add('hidden');
 
@@ -1063,9 +1089,7 @@ function startEditingSentence(sentence) {
 
   el.sentFormTitle.textContent = `Edit Sentence: ${sentence.sentence_devanagari}`;
   el.btnSubmitSentence.textContent =
-    state.backendMode === 'github-pages'
-      ? 'Save & Publish Sentence Changes'
-      : 'Save Sentence Changes';
+    state.backendMode === 'github-pages' ? 'Update Sentence Draft' : 'Save Sentence Changes';
   el.btnSentCancelEdit.classList.remove('hidden');
   el.sentFormFeedback.classList.add('hidden');
 
@@ -1116,9 +1140,117 @@ function persistGitHubConfig(cfg) {
   localStorage.setItem(STORAGE_KEYS.ghConfig, JSON.stringify(cfg));
 }
 
+function loadPendingOps() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.pendingOps);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistPendingOps(ops) {
+  localStorage.setItem(STORAGE_KEYS.pendingOps, JSON.stringify(ops));
+}
+
+function migrateFavoriteIds(storageKey, idMap) {
+  const map = loadSavedFavoritesMap(storageKey);
+  let changed = false;
+
+  if (idMap) {
+    for (const [tempId, realId] of idMap.entries()) {
+      const oldKey = String(tempId);
+      if (Object.prototype.hasOwnProperty.call(map, oldKey)) {
+        map[String(realId)] = map[oldKey];
+        delete map[oldKey];
+        changed = true;
+      }
+    }
+  } else {
+    for (const key of Object.keys(map)) {
+      if (Number(key) < 0) {
+        delete map[key];
+        changed = true;
+      }
+    }
+  }
+
+  if (changed) {
+    localStorage.setItem(STORAGE_KEYS.wordFavorites === storageKey ? STORAGE_KEYS.wordFavorites : STORAGE_KEYS.sentenceFavorites, JSON.stringify(map));
+  }
+}
+
+function recomputeGitHubWorkingCollections() {
+  const wordsWithDrafts = applyPendingDraftsLocally(
+    state.remotePhrases,
+    state.pendingOps,
+    'word',
+    validatePhraseFields
+  );
+  const sentencesWithDrafts = applyPendingDraftsLocally(
+    state.remoteSentences,
+    state.pendingOps,
+    'sentence',
+    validateSentenceFields
+  );
+
+  state.allPhrases = sortPhrases(
+    mergeFavoritesWithOverrides(wordsWithDrafts, loadSavedFavoritesMap(STORAGE_KEYS.wordFavorites)),
+    'sanskrit'
+  );
+  state.allSentences = mergeFavoritesWithOverrides(
+    sentencesWithDrafts,
+    loadSavedFavoritesMap(STORAGE_KEYS.sentenceFavorites)
+  );
+}
+
+function renderDraftsBar() {
+  if (state.backendMode !== 'github-pages') {
+    el.ghDraftsBar.classList.add('hidden');
+    el.navDraftBadge.classList.add('hidden');
+    return;
+  }
+
+  el.ghDraftsBar.classList.remove('hidden');
+  const count = state.pendingOps.length;
+  const wordCount = state.pendingOps.filter((o) => o.target === 'word').length;
+  const sentCount = state.pendingOps.filter((o) => o.target === 'sentence').length;
+
+  if (count === 0) {
+    el.ghDraftsBar.classList.remove('has-pending');
+    el.navDraftBadge.classList.add('hidden');
+    el.ghDraftsCount.textContent = 'All changes published to GitHub';
+    el.ghDraftsDetail.textContent =
+      'New words, edits, and sentences are staged locally so you can publish multiple changes in 1 single Git commit.';
+    el.ghCommitMessage.classList.add('hidden');
+    el.btnGhDiscardDrafts.classList.add('hidden');
+    el.btnGhPublishBatch.disabled = true;
+    el.btnGhPublishBatch.textContent = 'Publish All Changes (0)';
+    return;
+  }
+
+  const parts = [];
+  if (wordCount > 0) parts.push(`${wordCount} ${wordCount === 1 ? 'word' : 'words'}`);
+  if (sentCount > 0) parts.push(`${sentCount} ${sentCount === 1 ? 'sentence' : 'sentences'}`);
+
+  el.ghDraftsBar.classList.add('has-pending');
+  el.navDraftBadge.classList.remove('hidden');
+  el.navDraftBadge.textContent = String(count);
+  el.ghDraftsCount.textContent = `${count} unpublished ${count === 1 ? 'change' : 'changes'} (${parts.join(', ')})`;
+  el.ghDraftsDetail.textContent =
+    'Ready to study locally right now. Click Publish when finished to commit everything to GitHub at once.';
+  el.ghCommitMessage.classList.remove('hidden');
+  el.btnGhDiscardDrafts.classList.remove('hidden');
+  el.btnGhDiscardDrafts.textContent = state.pendingDiscardConfirm ? 'Confirm Discard?' : 'Discard Drafts';
+  el.btnGhPublishBatch.disabled = state.isSaving;
+  el.btnGhPublishBatch.textContent = `Publish All Changes in 1 Commit (${count})`;
+}
+
 function renderGitHubAdminPanel() {
   if (state.backendMode !== 'github-pages') {
     el.ghAdminPanel.classList.add('hidden');
+    renderDraftsBar();
     return;
   }
 
@@ -1139,11 +1271,12 @@ function renderGitHubAdminPanel() {
   }
 
   if (!state.editingWordId) {
-    el.btnSubmitPhrase.textContent = 'Save & Publish Word to GitHub';
+    el.btnSubmitPhrase.textContent = 'Save Word (Stage Draft)';
   }
   if (!state.editingSentenceId) {
-    el.btnSubmitSentence.textContent = 'Save & Publish Sentence to GitHub';
+    el.btnSubmitSentence.textContent = 'Save Sentence (Stage Draft)';
   }
+  renderDraftsBar();
 }
 
 async function handleConnectGitHub() {
@@ -1180,14 +1313,9 @@ async function handleConnectGitHub() {
     state.ghConnected = true;
     persistGitHubConfig(nextConfig);
 
-    state.allPhrases = sortPhrases(
-      mergeFavoritesWithOverrides(rawPhrases, loadSavedFavoritesMap(STORAGE_KEYS.wordFavorites)),
-      'sanskrit'
-    );
-    state.allSentences = mergeFavoritesWithOverrides(
-      rawSentences,
-      loadSavedFavoritesMap(STORAGE_KEYS.sentenceFavorites)
-    );
+    state.remotePhrases = rawPhrases;
+    state.remoteSentences = rawSentences;
+    recomputeGitHubWorkingCollections();
     syncWordDeck();
     syncSentenceDeck();
     renderAll();
@@ -1196,7 +1324,7 @@ async function handleConnectGitHub() {
     showFeedbackBox(
       activeFeedback,
       'success',
-      `Connected to ${nextConfig.owner}/${nextConfig.repo}. Loaded ${state.allPhrases.length} words & ${state.allSentences.length} sentences.`
+      `Connected to ${nextConfig.owner}/${nextConfig.repo}. Loaded ${state.remotePhrases.length} live words & ${state.remoteSentences.length} live sentences.`
     );
   } catch (error) {
     state.ghConnected = false;
@@ -1214,6 +1342,91 @@ function handleDisconnectGitHub() {
   persistGitHubConfig(state.ghConfig);
   renderGitHubAdminPanel();
   showToast('GitHub token removed from this browser.');
+}
+
+async function handlePublishBatch() {
+  if (state.isSaving || state.pendingOps.length === 0) return;
+  el.ghBatchFeedback.classList.add('hidden');
+
+  if (!state.ghConnected || !state.ghConfig.token) {
+    showFeedbackBox(
+      el.ghBatchFeedback,
+      'error',
+      'Connect your GitHub Admin token above to publish your staged changes in 1 commit.'
+    );
+    if (!el.ghToken.value.trim()) el.ghToken.focus();
+    return;
+  }
+
+  const totalOps = state.pendingOps.length;
+  state.isSaving = true;
+  el.btnGhPublishBatch.disabled = true;
+  el.btnGhPublishBatch.textContent = 'Publishing 1 commit...';
+
+  try {
+    const result = await publishBatchToGitHub(
+      state.ghConfig,
+      state.pendingOps,
+      el.ghCommitMessage.value
+    );
+
+    if (result.phrasesResult) {
+      migrateFavoriteIds(STORAGE_KEYS.wordFavorites, result.phrasesResult.idMap);
+      state.remotePhrases = result.phrasesResult.items;
+    }
+    if (result.sentencesResult) {
+      migrateFavoriteIds(STORAGE_KEYS.sentenceFavorites, result.sentencesResult.idMap);
+      state.remoteSentences = result.sentencesResult.items;
+    }
+
+    state.pendingOps = [];
+    state.pendingDiscardConfirm = false;
+    persistPendingOps(state.pendingOps);
+    el.ghCommitMessage.value = '';
+
+    recomputeGitHubWorkingCollections();
+    rebuildDeck(state.wordDeck, state.allPhrases);
+    rebuildDeck(state.sentenceDeck, state.allSentences);
+    renderAll();
+    renderDraftsBar();
+
+    const shortSha = result.commitSha ? result.commitSha.slice(0, 7) : 'committed';
+    showFeedbackBox(
+      el.ghBatchFeedback,
+      'success',
+      `Published ${totalOps} ${totalOps === 1 ? 'change' : 'changes'} in 1 Git commit (${shortSha})! GitHub Pages updates globally in ~30–60s.`
+    );
+  } catch (error) {
+    showFeedbackBox(el.ghBatchFeedback, 'error', error.message);
+  } finally {
+    state.isSaving = false;
+    renderDraftsBar();
+  }
+}
+
+function handleDiscardDrafts() {
+  if (!state.pendingDiscardConfirm) {
+    state.pendingDiscardConfirm = true;
+    renderDraftsBar();
+    return;
+  }
+
+  state.pendingOps = [];
+  state.pendingDiscardConfirm = false;
+  persistPendingOps(state.pendingOps);
+  migrateFavoriteIds(STORAGE_KEYS.wordFavorites, null);
+  migrateFavoriteIds(STORAGE_KEYS.sentenceFavorites, null);
+
+  if (state.editingWordId !== null) resetWordForm();
+  if (state.editingSentenceId !== null) resetSentenceForm();
+
+  recomputeGitHubWorkingCollections();
+  rebuildDeck(state.wordDeck, state.allPhrases);
+  rebuildDeck(state.sentenceDeck, state.allSentences);
+  renderAll();
+  renderDraftsBar();
+  el.ghBatchFeedback.classList.add('hidden');
+  showToast('Discarded unpublished local drafts.');
 }
 
 async function toggleCollectionFavorite({ id, listKey, storageKey, apiPrefix, itemKey, labelKey, syncFn }) {
@@ -1278,15 +1491,13 @@ function handleToggleSentenceFavorite(id) {
 async function deleteCollectionItem({
   id,
   listKey,
+  targetName,
   pendingKey,
   editingKey,
-  filePath,
-  validator,
   label,
   labelKey,
   apiPrefix,
   storageKey,
-  feedbackEl,
   resetFn,
   syncFn,
   renderManageFn,
@@ -1299,26 +1510,24 @@ async function deleteCollectionItem({
 
   try {
     if (state.backendMode === 'github-pages') {
-      if (!state.ghConnected || !state.ghConfig.token) {
-        showFeedbackBox(
-          feedbackEl,
-          'error',
-          `Connect your GitHub Admin token above before deleting ${label.toLowerCase()}s.`
-        );
-        state[pendingKey] = null;
-        renderManageFn();
-        return;
-      }
       const target = state[listKey].find((item) => item.id === id);
-      const { items } = await mutateRepoJsonOnGitHub(configOrFallback(filePath), {
-        filePath,
-        action: { type: 'delete', id },
-        validator,
-        label,
-        commitMessage: `Delete ${label}: ${target?.[labelKey] || id}`,
+      state.pendingOps = enqueueDraftOp(state.pendingOps, {
+        target: targetName,
+        type: 'delete',
+        id,
+        label: target?.[labelKey] || String(id),
       });
-      const merged = mergeFavoritesWithOverrides(items, loadSavedFavoritesMap(storageKey));
-      state[listKey] = listKey === 'allPhrases' ? sortPhrases(merged, 'sanskrit') : merged;
+      state.pendingDiscardConfirm = false;
+      persistPendingOps(state.pendingOps);
+      if (id < 0) {
+        const favMap = loadSavedFavoritesMap(storageKey);
+        if (Object.prototype.hasOwnProperty.call(favMap, String(id))) {
+          delete favMap[String(id)];
+          localStorage.setItem(storageKey, JSON.stringify(favMap));
+        }
+      }
+      recomputeGitHubWorkingCollections();
+      renderDraftsBar();
     } else {
       await apiFetch(`${apiPrefix}/${id}`, { method: 'DELETE' });
       state[listKey] = state[listKey].filter((item) => item.id !== id);
@@ -1330,7 +1539,7 @@ async function deleteCollectionItem({
     renderAll();
     showToast(
       state.backendMode === 'github-pages'
-        ? `${label} deleted & published to GitHub Pages (~30–60s to update globally).`
+        ? `${label} deletion staged locally. Publish when ready.`
         : `${label} deleted.`
     );
   } catch (error) {
@@ -1338,23 +1547,17 @@ async function deleteCollectionItem({
   }
 }
 
-function configOrFallback() {
-  return state.ghConfig;
-}
-
 function handleDeleteWord(id) {
   return deleteCollectionItem({
     id,
     listKey: 'allPhrases',
+    targetName: 'word',
     pendingKey: 'pendingDeleteWordId',
     editingKey: 'editingWordId',
-    filePath: state.ghConfig.filePath || 'public/data/phrases.json',
-    validator: validatePhraseFields,
     label: 'Word Flashcard',
     labelKey: 'word_devanagari',
     apiPrefix: './api/phrases',
     storageKey: STORAGE_KEYS.wordFavorites,
-    feedbackEl: el.formFeedback,
     resetFn: resetWordForm,
     syncFn: () => syncWordDeck(),
     renderManageFn: renderManageWordsList,
@@ -1365,15 +1568,13 @@ function handleDeleteSentence(id) {
   return deleteCollectionItem({
     id,
     listKey: 'allSentences',
+    targetName: 'sentence',
     pendingKey: 'pendingDeleteSentenceId',
     editingKey: 'editingSentenceId',
-    filePath: state.ghConfig.sentencesPath || 'public/data/sentences.json',
-    validator: validateSentenceFields,
     label: 'Sentence',
     labelKey: 'sentence_devanagari',
     apiPrefix: './api/sentences',
     storageKey: STORAGE_KEYS.sentenceFavorites,
-    feedbackEl: el.sentFormFeedback,
     resetFn: () => resetSentenceForm(),
     syncFn: () => syncSentenceDeck(),
     renderManageFn: renderManageSentencesList,
@@ -1400,42 +1601,31 @@ async function handleWordSubmit(event) {
     validateClientPhrasePayload(payload);
 
     if (state.backendMode === 'github-pages') {
-      if (!state.ghConnected || !state.ghConfig.token) {
-        showFeedbackBox(
-          el.formFeedback,
-          'error',
-          'Connect your GitHub Admin token above before publishing word flashcards.'
-        );
-        return;
-      }
-      state.isSaving = true;
-      el.btnSubmitPhrase.disabled = true;
-      el.btnSubmitPhrase.textContent = 'Publishing to GitHub...';
+      const wasEditing = state.editingWordId !== null;
+      const itemId = wasEditing
+        ? state.editingWordId
+        : getNextDraftTempId(state.pendingOps, state.allPhrases);
 
-      const wasEditing = Boolean(state.editingWordId);
-      const action = wasEditing
-        ? { type: 'update', id: state.editingWordId, payload }
-        : { type: 'create', payload };
-      const { items, target } = await mutateRepoJsonOnGitHub(state.ghConfig, {
-        filePath: state.ghConfig.filePath || 'public/data/phrases.json',
-        action,
-        validator: validatePhraseFields,
-        label: 'Word Flashcard',
-        commitMessage: `${wasEditing ? 'Update' : 'Add'} word flashcard: ${payload.word_devanagari}`,
+      state.pendingOps = enqueueDraftOp(state.pendingOps, {
+        target: 'word',
+        type: wasEditing ? 'update' : 'create',
+        id: itemId,
+        payload,
+        label: payload.word_devanagari,
       });
-
-      saveFavoriteOverride(STORAGE_KEYS.wordFavorites, target.id, payload.is_favorite);
-      state.allPhrases = sortPhrases(
-        mergeFavoritesWithOverrides(items, loadSavedFavoritesMap(STORAGE_KEYS.wordFavorites)),
-        'sanskrit'
-      );
-      syncWordDeck(wasEditing ? null : target.id);
+      state.pendingDiscardConfirm = false;
+      persistPendingOps(state.pendingOps);
+      saveFavoriteOverride(STORAGE_KEYS.wordFavorites, itemId, payload.is_favorite);
+      recomputeGitHubWorkingCollections();
+      syncWordDeck(wasEditing ? null : itemId);
       renderAll();
+      renderDraftsBar();
+
       showFeedbackBox(
         el.formFeedback,
         'success',
-        `${wasEditing ? 'Updated & published' : 'Published'} "${target.word_devanagari}" to GitHub! Live in ~30–60s.`,
-        () => openSpecificFlashcard(target.id),
+        `${wasEditing ? 'Updated' : 'Staged'} "${payload.word_devanagari}" locally (${state.pendingOps.length} pending). Publish all changes in 1 commit above when ready.`,
+        () => openSpecificFlashcard(itemId),
         'Study Word →'
       );
       resetWordForm();
@@ -1485,12 +1675,10 @@ async function handleWordSubmit(event) {
     el.btnSubmitPhrase.disabled = false;
     if (!state.editingWordId) {
       el.btnSubmitPhrase.textContent =
-        state.backendMode === 'github-pages'
-          ? 'Save & Publish Word to GitHub'
-          : 'Save Word Flashcard';
+        state.backendMode === 'github-pages' ? 'Save Word (Stage Draft)' : 'Save Word Flashcard';
     } else {
       el.btnSubmitPhrase.textContent =
-        state.backendMode === 'github-pages' ? 'Save & Publish Word Changes' : 'Save Word Changes';
+        state.backendMode === 'github-pages' ? 'Update Word Draft' : 'Save Word Changes';
     }
   }
 }
@@ -1512,43 +1700,31 @@ async function handleSentenceSubmit(event) {
     validateClientSentencePayload(payload);
 
     if (state.backendMode === 'github-pages') {
-      if (!state.ghConnected || !state.ghConfig.token) {
-        showFeedbackBox(
-          el.sentFormFeedback,
-          'error',
-          'Connect your GitHub Admin token above before publishing sentences.'
-        );
-        return;
-      }
-      state.isSaving = true;
-      el.btnSubmitSentence.disabled = true;
-      el.btnSubmitSentence.textContent = 'Publishing to GitHub...';
+      const wasEditing = state.editingSentenceId !== null;
+      const itemId = wasEditing
+        ? state.editingSentenceId
+        : getNextDraftTempId(state.pendingOps, state.allSentences);
 
-      const wasEditing = Boolean(state.editingSentenceId);
-      const action = wasEditing
-        ? { type: 'update', id: state.editingSentenceId, payload }
-        : { type: 'create', payload };
-      const { items, target } = await mutateRepoJsonOnGitHub(state.ghConfig, {
-        filePath: state.ghConfig.sentencesPath || 'public/data/sentences.json',
-        action,
-        validator: validateSentenceFields,
-        label: 'Sentence',
-        commitMessage: `${wasEditing ? 'Update' : 'Add'} random sentence: ${payload.sentence_devanagari}`,
-        allowMissing: true,
+      state.pendingOps = enqueueDraftOp(state.pendingOps, {
+        target: 'sentence',
+        type: wasEditing ? 'update' : 'create',
+        id: itemId,
+        payload,
+        label: payload.sentence_devanagari,
       });
-
-      saveFavoriteOverride(STORAGE_KEYS.sentenceFavorites, target.id, payload.is_favorite);
-      state.allSentences = mergeFavoritesWithOverrides(
-        items,
-        loadSavedFavoritesMap(STORAGE_KEYS.sentenceFavorites)
-      );
-      syncSentenceDeck(wasEditing ? null : target.id);
+      state.pendingDiscardConfirm = false;
+      persistPendingOps(state.pendingOps);
+      saveFavoriteOverride(STORAGE_KEYS.sentenceFavorites, itemId, payload.is_favorite);
+      recomputeGitHubWorkingCollections();
+      syncSentenceDeck(wasEditing ? null : itemId);
       renderAll();
+      renderDraftsBar();
+
       showFeedbackBox(
         el.sentFormFeedback,
         'success',
-        `${wasEditing ? 'Updated & published' : 'Published'} sentence to GitHub! Live in ~30–60s.`,
-        () => openSpecificSentence(target.id),
+        `${wasEditing ? 'Updated' : 'Staged'} sentence locally (${state.pendingOps.length} pending). Publish all changes in 1 commit above when ready.`,
+        () => openSpecificSentence(itemId),
         'Revise Sentence →'
       );
       resetSentenceForm({ preserveCategory: !wasEditing });
@@ -1598,14 +1774,10 @@ async function handleSentenceSubmit(event) {
     el.btnSubmitSentence.disabled = false;
     if (!state.editingSentenceId) {
       el.btnSubmitSentence.textContent =
-        state.backendMode === 'github-pages'
-          ? 'Save & Publish Sentence to GitHub'
-          : 'Save Sentence';
+        state.backendMode === 'github-pages' ? 'Save Sentence (Stage Draft)' : 'Save Sentence';
     } else {
       el.btnSubmitSentence.textContent =
-        state.backendMode === 'github-pages'
-          ? 'Save & Publish Sentence Changes'
-          : 'Save Sentence Changes';
+        state.backendMode === 'github-pages' ? 'Update Sentence Draft' : 'Save Sentence Changes';
     }
   }
 }
@@ -1848,9 +2020,11 @@ function bindEvents() {
     el.inputWordDev.focus();
   });
 
-  // GitHub config
+  // GitHub config & batch publishing
   el.btnGhConnect.addEventListener('click', handleConnectGitHub);
   el.btnGhDisconnect.addEventListener('click', handleDisconnectGitHub);
+  el.btnGhPublishBatch.addEventListener('click', handlePublishBatch);
+  el.btnGhDiscardDrafts.addEventListener('click', handleDiscardDrafts);
 
   // Admin Word Form events
   el.phraseForm.addEventListener('submit', handleWordSubmit);
@@ -2021,8 +2195,7 @@ async function init() {
       state.allSentences = sentencesRes.sentences || [];
     } else {
       state.ghConfig = loadSavedGitHubConfig();
-      const wordFavs = loadSavedFavoritesMap(STORAGE_KEYS.wordFavorites);
-      const sentFavs = loadSavedFavoritesMap(STORAGE_KEYS.sentenceFavorites);
+      state.pendingOps = loadPendingOps();
 
       let loadedPhrases = null;
       let loadedSentences = null;
@@ -2050,8 +2223,9 @@ async function init() {
         loadedSentences = await fetchStaticJsonArray('./data/sentences.json');
       }
 
-      state.allPhrases = sortPhrases(mergeFavoritesWithOverrides(loadedPhrases, wordFavs), 'sanskrit');
-      state.allSentences = mergeFavoritesWithOverrides(loadedSentences, sentFavs);
+      state.remotePhrases = loadedPhrases;
+      state.remoteSentences = loadedSentences;
+      recomputeGitHubWorkingCollections();
       renderGitHubAdminPanel();
     }
 

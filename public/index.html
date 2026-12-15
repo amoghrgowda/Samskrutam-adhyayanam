@@ -72,6 +72,7 @@
         >
           <span class="tab-icon" aria-hidden="true">＋</span>
           <span>Admin Studio</span>
+          <span id="nav-draft-badge" class="nav-draft-badge hidden">0</span>
         </button>
         <button
           type="button"
@@ -375,6 +376,36 @@
               <li>Under <strong>Repository permissions</strong>, set <strong>Contents</strong> to <em>Read and write</em>, then generate and paste the token above.</li>
             </ol>
           </details>
+        </div>
+
+        <!-- Batch Draft Queue Bar (GitHub Pages Mode) -->
+        <div id="gh-drafts-bar" class="gh-drafts-bar hidden">
+          <div class="gh-drafts-info">
+            <div class="gh-drafts-title-row">
+              <span class="gh-drafts-dot" aria-hidden="true"></span>
+              <strong id="gh-drafts-count">0 unpublished changes</strong>
+            </div>
+            <p id="gh-drafts-detail" class="gh-drafts-detail">
+              Changes are staged locally in this browser so you can add multiple words or sentences and publish them in 1 single Git commit.
+            </p>
+          </div>
+
+          <div class="gh-drafts-controls">
+            <input
+              type="text"
+              id="gh-commit-message"
+              class="input input-sm gh-commit-input hidden"
+              placeholder="Optional commit message..."
+              aria-label="Optional Git commit message"
+            />
+            <button type="button" class="btn btn-primary btn-sm" id="btn-gh-publish-batch" disabled>
+              Publish All Changes (0)
+            </button>
+            <button type="button" class="btn btn-danger-outline btn-sm hidden" id="btn-gh-discard-drafts">
+              Discard Drafts
+            </button>
+          </div>
+          <div id="gh-batch-feedback" class="form-feedback hidden" role="status" aria-live="polite"></div>
         </div>
 
         <!-- ===== ADMIN SUB-MODE A: WORD FLASHCARDS ===== -->
