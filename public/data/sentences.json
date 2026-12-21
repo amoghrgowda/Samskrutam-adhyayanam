@@ -38,5 +38,13 @@
     "sentence_kannada": "ವಯಂ ಗಚ್ಛಾಮಃ",
     "category": "Category 1: Gam root",
     "is_favorite": false
+  },
+  {
+    "id": 6,
+    "sentence_devanagari": "यूयम् गच्छथ",
+    "sentence_meaning": "You (plural) go / You all go",
+    "sentence_kannada": "ಯೂಯಮ್ ಗಚ್ಛಥ",
+    "category": "Category 1: Gam root",
+    "is_favorite": false
   }
 ]
