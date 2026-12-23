@@ -285,7 +285,7 @@ export function getNextDraftTempId(pendingOps, items = []) {
 }
 
 /**
- * Adds a mutation to the local draft queue, coalescing edits/deletes on drafts
+ * Adds a mutation to the browser draft queue, coalescing edits and deletes on drafts
  * and repeated updates to existing items so the final Git commit stays minimal.
  */
 export function enqueueDraftOp(pendingOps, nextOp) {

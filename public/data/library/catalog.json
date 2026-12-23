@@ -1,0 +1,309 @@
+{
+  "source": "Amarahasa (en.amarahasa.com)",
+  "license": "CC0 1.0 Universal (Public Domain)",
+  "totalBooks": 29,
+  "totalChapters": 239,
+  "series": [
+    {
+      "slug": "sanjaya",
+      "title": "saṃjayalokaḥ",
+      "stats": "7 books, 7165 total words",
+      "descriptionHtml": "<p>Sanjaya loves to play with his family. He loves to explore and find secrets. And he especially loves to make new friends. Some of his friends aren't even human!</p><p>These simple, lighthearted, and whimsical stories about the people and animals in a small village require little to no cultural context and are appropriate for all ages. </p>",
+      "books": [
+        {
+          "slug": "01-sanjayo-na-sukhi",
+          "order": 1,
+          "title": "saṃjayo na sukhī",
+          "stats": "9 unique words (356 total)",
+          "descriptionHtml": "<p>Sanjaya is not happy. What does Sanjaya want? What does he want to see? </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/sanjaya/01-sanjayo-na-sukhi.json"
+        },
+        {
+          "slug": "02-harini-sukam-pasyati",
+          "order": 2,
+          "title": "hariṇī śukaṃ paśyati",
+          "stats": "11 unique words (443 total)",
+          "descriptionHtml": "<p>Harini is looking for her parrot friend. Where has he gone? What does he want? </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/sanjaya/02-harini-sukam-pasyati.json"
+        },
+        {
+          "slug": "03-nalini-nidraluh",
+          "order": 3,
+          "title": "nalinī nidrāluḥ",
+          "stats": "13 unique words (674 total)",
+          "descriptionHtml": "<p>Nalini wants to sleep. But her baby Padma has other plans. Can Nalini find a way to get some sleep? </p>",
+          "chapterCount": 7,
+          "dataPath": "./data/library/sanjaya/03-nalini-nidraluh.json"
+        },
+        {
+          "slug": "04-aroha-rahula",
+          "order": 4,
+          "title": "āroha, rāhula!",
+          "stats": "17 unique words (1049 total)",
+          "descriptionHtml": "<p>Rahula is a scared little boy. But what is Rahula afraid of? Will Rahula conquer his fear? </p>",
+          "chapterCount": 8,
+          "dataPath": "./data/library/sanjaya/04-aroha-rahula.json"
+        },
+        {
+          "slug": "05-sanjayah-kriditum-icchati",
+          "order": 5,
+          "title": "saṃjayaḥ krīḍitum icchati",
+          "stats": "18 unique words (1288 total)",
+          "descriptionHtml": "<p>Sanjaya just wants to play with someone. But his mother's tired, his sister's not interested, and his friend Rahula is busy. Will Sanjaya find someone to play with? </p>",
+          "chapterCount": 8,
+          "dataPath": "./data/library/sanjaya/05-sanjayah-kriditum-icchati.json"
+        },
+        {
+          "slug": "06-sanjayo-vanaram-pasyati",
+          "order": 6,
+          "title": "saṃjayo vānaraṃ paśyati",
+          "stats": "25 unique words (1588 total)",
+          "descriptionHtml": "<p>Sanjaya wants to find a monkey to play with. But nobody knows where to find one. And if Sanjaya <em>does</em> find a monkey … what will the monkey want to do? </p>",
+          "chapterCount": 11,
+          "dataPath": "./data/library/sanjaya/06-sanjayo-vanaram-pasyati.json"
+        },
+        {
+          "slug": "07-anguliyakam",
+          "order": 7,
+          "title": "aṅgulīyakam",
+          "stats": "34 unique words (1767 total)",
+          "descriptionHtml": "<p>Harini's mother Shanta has a beautiful ring. But little by little, it causes all kinds of trouble for Shanta's friends and family. </p>",
+          "chapterCount": 9,
+          "dataPath": "./data/library/sanjaya/07-anguliyakam.json"
+        }
+      ]
+    },
+    {
+      "slug": "shiksha",
+      "title": "śikṣā",
+      "stats": "5 books, 3675 total words",
+      "descriptionHtml": "<p>Traditional Sanskrit education starts with <dfn>phonetics</dfn>, the study of speech sounds and how to pronounce them. The books in this series introduce and describe the various Sanskrit sounds in traditional terms.</p><p>Due to their technical content, these books may be difficult to understand. We recommend them only to readers who are very interested in Sanskrit phonetics and grammar. </p>",
+      "books": [
+        {
+          "slug": "01-varnah",
+          "order": 1,
+          "title": "varṇāḥ",
+          "stats": "15 unique words (411 total)",
+          "descriptionHtml": "<p>Sanskrit has many different sounds. Read this book to learn more about these sounds and what they are called. </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/shiksha/01-varnah.json"
+        },
+        {
+          "slug": "02-svarah",
+          "order": 2,
+          "title": "svarāḥ",
+          "stats": "19 unique words (778 total)",
+          "descriptionHtml": "<p>What are the Sanskrit vowels, and how do we describe them? </p>",
+          "chapterCount": 7,
+          "dataPath": "./data/library/shiksha/02-svarah.json"
+        },
+        {
+          "slug": "03-vyanjanani",
+          "order": 3,
+          "title": "vyañjanāni",
+          "stats": "23 unique words (822 total)",
+          "descriptionHtml": "<p>What are the Sanskrit consonants, and how do we describe them? </p>",
+          "chapterCount": 8,
+          "dataPath": "./data/library/shiksha/03-vyanjanani.json"
+        },
+        {
+          "slug": "04-sthanani",
+          "order": 4,
+          "title": "sthānāni",
+          "stats": "27 unique words (809 total)",
+          "descriptionHtml": "<p>How are the different Sanskrit sounds pronounced? Read this book to learn more about the different parts of the mouth and face that we use to pronounce Sanskrit sounds. </p>",
+          "chapterCount": 9,
+          "dataPath": "./data/library/shiksha/04-sthanani.json"
+        },
+        {
+          "slug": "05-svarasandhi",
+          "order": 5,
+          "title": "svarasandhiḥ",
+          "stats": "28 unique words (855 total)",
+          "descriptionHtml": "<p>Learn more about the sandhi that occurs between two vowels. </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/shiksha/05-svarasandhi.json"
+        }
+      ]
+    },
+    {
+      "slug": "katha",
+      "title": "kathāḥ",
+      "stats": "1 book, 960 total words",
+      "descriptionHtml": "<p>Stories from Sanskrit's rich traditions of folklore. These fables about the wise conduct of everyday life, and the perils of foolish living, have delighted and protected their readers for millennia.</p><p>Our series adapts stories from several traditional works, including the <cite>Panchatantra</cite>, the <cite>Hitopadesha</cite>, and the <cite>Kathasaritsagara</cite>. </p>",
+      "books": [
+        {
+          "slug": "01-p-mitrabheda",
+          "order": 1,
+          "title": "mitrabhedaḥ",
+          "stats": "94 unique words (960 total)",
+          "descriptionHtml": "<p>The first book of the <cite>Panchatantra</cite>, called <span lang=\"sa\" class=\"sa-iast\">mitra-bhedaḥ</span> (\"Separation of Friends\"). Like the rest of the <cite>Panchatantra</cite>, this book is told as a frame story, meaning that some stories are nested inside others. </p>",
+          "chapterCount": 4,
+          "dataPath": "./data/library/katha/01-p-mitrabheda.json"
+        }
+      ]
+    },
+    {
+      "slug": "ramayana",
+      "title": "rāmāyaṇam",
+      "stats": "10 books, 17008 total words",
+      "descriptionHtml": "<p>The <cite>Ramayana</cite> tells the story of Rama: his divine birth, his exile to the forest, and his journey to save his wife Sita from the mighty demon king of Lanka. Our retelling of one of the foundational works of Indian literature simplifies the language of the original while preserving its core narrative.</p><p>Our first three books introduce the <cite>Ramayana</cite>'s characters, setting, and basic plot. Then, we simply tell the story from start to finish. By the end, you'll understand why readers the world over have fallen in love with this enchanting tale.</p><p><em>We are currently about 20% through the story. Please subscribe to our mailing list or Twitter account for updates.</em></p>",
+      "books": [
+        {
+          "slug": "01-ramah-kah",
+          "order": 1,
+          "title": "rāmaḥ kaḥ?",
+          "stats": "10 unique words (358 total)",
+          "descriptionHtml": "<p>The <cite>Ramayana</cite> tells the story of Rama. But who is Rama, and who are some of the people he knows? </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/ramayana/01-ramah-kah.json"
+        },
+        {
+          "slug": "02-ramah-kim-icchati",
+          "order": 2,
+          "title": "rāmaḥ kim icchati?",
+          "stats": "17 unique words (719 total)",
+          "descriptionHtml": "<p>What does Rama want? What motivates him, and what motivates the people he knows? </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/ramayana/02-ramah-kim-icchati.json"
+        },
+        {
+          "slug": "03-ramah-kva-gacchati",
+          "order": 3,
+          "title": "rāmaḥ kva gacchati?",
+          "stats": "27 unique words (1783 total)",
+          "descriptionHtml": "<p>What is the <cite>Ramayana</cite> about? Our book summarizes the <cite>Ramayana</cite>'s main story. The last chapter summarizes a later addition called the Uttara Kanda. </p>",
+          "chapterCount": 8,
+          "dataPath": "./data/library/ramayana/03-ramah-kva-gacchati.json"
+        },
+        {
+          "slug": "04-mahan-yajnah",
+          "order": 4,
+          "title": "mahān yajñaḥ",
+          "stats": "37 unique words (3107 total)",
+          "descriptionHtml": "<p>Our story begins in Ayodhya. Ayodhya is a great and beautiful city, but King Dasharatha is an unhappy man. One day, he thinks of a way to realize his heart's desire. </p>",
+          "chapterCount": 17,
+          "dataPath": "./data/library/ramayana/04-mahan-yajnah.json"
+        },
+        {
+          "slug": "05-mahan-munih",
+          "order": 5,
+          "title": "mahān muniḥ",
+          "stats": "44 unique words (3160 total)",
+          "descriptionHtml": "<p>Rama and his brothers grow into strong young men. One day, the great sage Vishvamitra comes to Ayodhya to ask for an unusual and unwelcome favor. </p>",
+          "chapterCount": 17,
+          "dataPath": "./data/library/ramayana/05-mahan-munih.json"
+        },
+        {
+          "slug": "06-ramo-mithilam-gacchati",
+          "order": 6,
+          "title": "rāmo mithilāṃ gacchati",
+          "stats": "46 unique words (1408 total)",
+          "descriptionHtml": "<p>Rama, Lakshmana, and Vishvamitra arrive in Mithila and see King Janaka's divine bow. </p>",
+          "chapterCount": 10,
+          "dataPath": "./data/library/ramayana/06-ramo-mithilam-gacchati.json"
+        },
+        {
+          "slug": "07-ramo-vivaham-karoti",
+          "order": 7,
+          "title": "rāmo vivāhaṃ karoti",
+          "stats": "46 unique words (1528 total)",
+          "descriptionHtml": "<p>After proving his strength by breaking Shiva's bow, Rama marries Sita, the princess of Mithila. </p>",
+          "chapterCount": 11,
+          "dataPath": "./data/library/ramayana/07-ramo-vivaham-karoti.json"
+        },
+        {
+          "slug": "08-ramabhishekah",
+          "order": 8,
+          "title": "rāmābhiṣekaḥ",
+          "stats": "49 unique words (1671 total)",
+          "descriptionHtml": "<p>King Dasharatha observes his son Rama and makes an important decision.</p>",
+          "chapterCount": 13,
+          "dataPath": "./data/library/ramayana/08-ramabhishekah.json"
+        },
+        {
+          "slug": "09-manthara",
+          "order": 9,
+          "title": "mantharā",
+          "stats": "54 unique words (1638 total)",
+          "descriptionHtml": "<p>Manthara, Kaikeyi's loyal servant, hears that Rama will soon become the crown prince of Ayodhya. </p>",
+          "chapterCount": 12,
+          "dataPath": "./data/library/ramayana/09-manthara.json"
+        },
+        {
+          "slug": "10-dvau-varau",
+          "order": 10,
+          "title": "dvau varau",
+          "stats": "63 unique words (1636 total)",
+          "descriptionHtml": "<p>Kaikeyi requests her two boons from King Dasharatha: to appoint her son Bharata as crown prince and to exile Rama to the forest. </p>",
+          "chapterCount": 10,
+          "dataPath": "./data/library/ramayana/10-dvau-varau.json"
+        }
+      ]
+    },
+    {
+      "slug": "bg",
+      "title": "bhagavadgītā",
+      "stats": "6 books, 6023 total words",
+      "descriptionHtml": "<p>A horrific war is about to begin. As Arjuna surveys the battlefield and sees his friends and kinsmen on both sides, he loses the will to fight and collapses. So begins the <cite>Bhagavad Gita</cite>, one of the most profound conversations in Sanskrit literature and one of the most important works in Hindu thought.</p><p>We present the <cite>Gita</cite> at four levels of difficulty, so that you can choose the level that's right for you. Level 1 is great for beginners, and Level 4 contains the original verses. </p>",
+      "books": [
+        {
+          "slug": "01-arjunah-kah",
+          "order": 1,
+          "title": "arjunaḥ kaḥ?",
+          "stats": "9 unique words (308 total)",
+          "descriptionHtml": "<p>Arjuna is one of the central figures of the <cite>Bhagavad Gita</cite>. Who are some of his family members? </p>",
+          "chapterCount": 5,
+          "dataPath": "./data/library/bg/01-arjunah-kah.json"
+        },
+        {
+          "slug": "02-duryodhanah-kah",
+          "order": 2,
+          "title": "duryodhanaḥ kaḥ?",
+          "stats": "14 unique words (393 total)",
+          "descriptionHtml": "<p>Duryodhana is a powerful warrior. Who is Duryodhana, and what does he want? How is he related to Arjuna and Arjuna's brothers? </p>",
+          "chapterCount": 6,
+          "dataPath": "./data/library/bg/02-duryodhanah-kah.json"
+        },
+        {
+          "slug": "03-krishnah-kah",
+          "order": 3,
+          "title": "kṛṣṇaḥ kaḥ?",
+          "stats": "18 unique words (483 total)",
+          "descriptionHtml": "<p>Krishna is one of the central figures of the <cite>Bhagavad Gita</cite>. But who is he, really? How does he relate to everyone else? </p>",
+          "chapterCount": 7,
+          "dataPath": "./data/library/bg/03-krishnah-kah.json"
+        },
+        {
+          "slug": "04-kurukshetram-kim",
+          "order": 4,
+          "title": "kurukṣetraṃ kim?",
+          "stats": "23 unique words (685 total)",
+          "descriptionHtml": "<p>A great battle will take place on the field of Kurukshetra. Who all will fight in the field? How do they feel about each other? </p>",
+          "chapterCount": 8,
+          "dataPath": "./data/library/bg/04-kurukshetram-kim.json"
+        },
+        {
+          "slug": "05-bg-1",
+          "order": 5,
+          "title": "(1) arjunaviṣādayogaḥ",
+          "stats": "269 unique words (3492 total)",
+          "descriptionHtml": "<p>Chapter 1 of the <cite>Bhagavad Gita</cite> told at four levels of difficulty. Level 1 is for beginners, and level 4 is the original. </p>",
+          "chapterCount": 12,
+          "dataPath": "./data/library/bg/05-bg-1.json"
+        },
+        {
+          "slug": "06-bg-2",
+          "order": 6,
+          "title": "sāṃkhyayogaḥ",
+          "stats": "133 unique words (662 total)",
+          "descriptionHtml": "<p>Chapter 2 of the <cite>Bhagavad Gita</cite> told at four levels of difficulty. Level 1 is for beginners, and level 4 is the original. </p>",
+          "chapterCount": 2,
+          "dataPath": "./data/library/bg/06-bg-2.json"
+        }
+      ]
+    }
+  ]
+}

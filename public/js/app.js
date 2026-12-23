@@ -1,4 +1,3 @@
-import { validatePhraseFields, validateSentenceFields } from '../shared/phrase-schema.js';
 import {
   devanagariToKannada,
   getInitialGroupKey,
@@ -29,6 +28,8 @@ import {
   validateClientPhrasePayload,
   validateClientSentencePayload,
 } from './github-sync.js';
+import { validatePhraseFields, validateSentenceFields } from '../shared/phrase-schema.js';
+import { initReadingLibrary } from './library.js';
 
 const STORAGE_KEYS = {
   wordFavorites: 'samskrutham_favorites_v1',
@@ -38,7 +39,6 @@ const STORAGE_KEYS = {
 };
 
 const state = {
-  backendMode: 'api', // 'api' | 'github-pages'
   ghConfig: {
     owner: '',
     repo: '',
@@ -48,6 +48,7 @@ const state = {
     token: '',
   },
   ghConnected: false,
+  ghConfigExpanded: true,
   isSaving: false,
   remotePhrases: [],
   remoteSentences: [],
@@ -58,7 +59,7 @@ const state = {
   allPhrases: [],
   allSentences: [],
   activeView: 'flashcards',
-  adminMode: 'words', // 'words' | 'sentences'
+  adminMode: 'words',
 
   // Word Flashcard deck
   wordDeck: createDeckState(),
@@ -66,10 +67,10 @@ const state = {
 
   // Random Sentences deck
   sentenceDeck: createDeckState(),
-  sentencePromptMode: 'meaning-to-sanskrit', // 'meaning-to-sanskrit' | 'sanskrit-to-meaning'
+  sentencePromptMode: 'meaning-to-sanskrit',
   sentenceShowFrontKannada: true,
 
-  // Alphabetical Directory (words only)
+  // Alphabetical Directory (words)
   dirSort: 'sanskrit',
   dirSearch: '',
   dirFavoritesOnly: false,
@@ -99,8 +100,9 @@ const el = {
   viewPanels: {
     flashcards: document.getElementById('view-flashcards'),
     directory: document.getElementById('view-directory'),
-    admin: document.getElementById('view-admin'),
     sentences: document.getElementById('view-sentences'),
+    library: document.getElementById('view-library'),
+    admin: document.getElementById('view-admin'),
   },
 
   // Word Flashcards
@@ -148,7 +150,7 @@ const el = {
   btnDirReset: document.getElementById('btn-dir-reset'),
   btnDirOpenAdmin: document.getElementById('btn-dir-open-admin'),
 
-  // Admin shared & switcher
+  // Admin shared & publishing
   navDraftBadge: document.getElementById('nav-draft-badge'),
   adminTabWords: document.getElementById('admin-tab-words'),
   adminTabSentences: document.getElementById('admin-tab-sentences'),
@@ -158,6 +160,8 @@ const el = {
   adminSentencePanel: document.getElementById('admin-sentence-panel'),
   ghAdminPanel: document.getElementById('gh-admin-panel'),
   ghStatusPill: document.getElementById('gh-status-pill'),
+  btnGhToggleConfig: document.getElementById('btn-gh-toggle-config'),
+  ghConfigFieldsWrap: document.getElementById('gh-config-fields-wrap'),
   ghOwner: document.getElementById('gh-owner'),
   ghRepo: document.getElementById('gh-repo'),
   ghBranch: document.getElementById('gh-branch'),
@@ -268,6 +272,7 @@ const el = {
   toast: document.getElementById('toast'),
 };
 
+const readingLibrary = initReadingLibrary();
 let toastTimer = null;
 
 function showToast(message) {
@@ -277,18 +282,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => {
     el.toast.classList.add('hidden');
   }, 2600);
-}
-
-async function apiFetch(url, options = {}) {
-  const response = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`);
-  }
-  return data;
 }
 
 function loadSavedFavoritesMap(storageKey) {
@@ -406,8 +399,8 @@ function updateStatsUI() {
   const totalSentences = state.allSentences.length;
   const favSentences = state.allSentences.filter((s) => s.is_favorite).length;
 
-  el.statWords.textContent = `${totalWords} ${totalWords === 1 ? 'Word' : 'Words'}`;
-  el.statSentences.textContent = `${totalSentences} ${totalSentences === 1 ? 'Sentence' : 'Sentences'}`;
+  el.statWords.textContent = `${totalWords} ${totalWords === 1 ? 'word' : 'words'}`;
+  el.statSentences.textContent = `${totalSentences} ${totalSentences === 1 ? 'sentence' : 'sentences'}`;
 
   el.deckCountAll.textContent = String(totalWords);
   el.deckCountFav.textContent = String(favWords);
@@ -451,7 +444,7 @@ function renderDeckEmptyState({
     showAllBtn.classList.add('hidden');
   } else if (deck.mode === 'favorites' && deck.category !== CATEGORY_ALL) {
     titleEl.textContent = `No favorite ${nounPlural} in this category`;
-    descEl.textContent = 'Switch back to all categories or star a sentence in this category.';
+    descEl.textContent = 'Switch back to all categories or star an entry in this category.';
     showAllBtn.classList.remove('hidden');
   } else if (deck.mode === 'favorites') {
     titleEl.textContent = `No favorite ${nounPlural} yet`;
@@ -459,7 +452,7 @@ function renderDeckEmptyState({
     showAllBtn.classList.remove('hidden');
   } else {
     titleEl.textContent = `No ${nounPlural} in this category`;
-    descEl.textContent = 'Select another category or add an entry to this category in Admin Studio.';
+    descEl.textContent = 'Select another category or add an entry in Admin Studio.';
     showAllBtn.classList.remove('hidden');
   }
 }
@@ -484,7 +477,7 @@ function renderFlashcardView() {
       nounPlural: 'words',
       progressPrefix: 'Card',
       emptyDescWhenZero:
-        'Head to Admin Studio → Word Flashcards to add your first Sanskrit word, meaning, usage, and Kannada transliterations.',
+        'Add words with meanings, example sentences, and Kannada transliterations in Admin Studio.',
     });
     return;
   }
@@ -501,7 +494,7 @@ function renderFlashcardView() {
   el.fcMeaningKan.textContent = card.meaning_kannada;
   el.fcExampleDev.textContent = card.example_devanagari;
   el.fcExampleKan.textContent = card.example_kannada;
-  el.fcExampleMeaning.textContent = card.example_meaning || '—';
+  el.fcExampleMeaning.textContent = card.example_meaning || '-';
 
   applyFavoriteButtonState(el.favBtnFront, card.is_favorite);
   applyFavoriteButtonState(el.favBtnBack, card.is_favorite);
@@ -531,8 +524,7 @@ function renderSentencesView() {
       showAllBtn: el.btnSentEmptyAll,
       nounPlural: 'sentences',
       progressPrefix: 'Sentence',
-      emptyDescWhenZero:
-        'Head to Admin Studio → Random Sentences to add sentences and group them by category.',
+      emptyDescWhenZero: 'Add sentences in Admin Studio to build your revision deck.',
     });
     return;
   }
@@ -546,16 +538,14 @@ function renderSentencesView() {
     el.scFrontMain.className = 'sentence-prompt-meaning';
     el.scFrontMain.textContent = card.sentence_meaning;
     el.scFrontKannadaWrap.classList.add('hidden');
-    el.scFrontFooter.innerHTML =
-      'Say it aloud, then click or press <kbd>Space</kbd> to verify';
+    el.scFrontFooter.innerHTML = 'Say it aloud, then click or press <kbd>Space</kbd> to check';
   } else {
-    el.scFrontLabel.textContent = 'Read & recall the meaning';
+    el.scFrontLabel.textContent = 'Read and recall the meaning';
     el.scFrontMain.className = 'sentence-prompt-devanagari devanagari';
     el.scFrontMain.textContent = card.sentence_devanagari;
     el.scFrontKannadaWrap.classList.toggle('hidden', !state.sentenceShowFrontKannada);
     el.scFrontKannada.textContent = card.sentence_kannada;
-    el.scFrontFooter.innerHTML =
-      'Click card or press <kbd>Space</kbd> to reveal sentence meaning';
+    el.scFrontFooter.innerHTML = 'Click card or press <kbd>Space</kbd> to reveal meaning';
   }
 
   el.scBackDev.textContent = card.sentence_devanagari;
@@ -608,14 +598,12 @@ function renderDirectoryView() {
     el.alphaJumpBar.classList.add('hidden');
     el.directoryEmpty.classList.remove('hidden');
     if (state.allPhrases.length === 0) {
-      el.dirEmptyTitle.textContent = 'Your word collection is empty';
-      el.dirEmptyDesc.textContent =
-        'Add your first Sanskrit word flashcard in Admin Studio to see it listed alphabetically here.';
+      el.dirEmptyTitle.textContent = 'Your word index is empty';
+      el.dirEmptyDesc.textContent = 'Add a Sanskrit word in Admin Studio to see it listed alphabetically.';
       el.btnDirReset.classList.add('hidden');
     } else {
       el.dirEmptyTitle.textContent = 'No matching words found';
-      el.dirEmptyDesc.textContent =
-        'Try clearing your search filter or add a new Sanskrit word in Admin Studio.';
+      el.dirEmptyDesc.textContent = 'Clear your filter or add a new Sanskrit word in Admin Studio.';
       el.btnDirReset.classList.remove('hidden');
     }
     return;
@@ -792,7 +780,7 @@ function renderManageWordsList() {
     empty.className = 'section-subtitle';
     empty.textContent =
       state.allPhrases.length === 0
-        ? 'No word flashcards added yet. Use the form on the left to add your first word.'
+        ? 'No word flashcards added yet.'
         : 'No word flashcards match your filter.';
     el.manageList.appendChild(empty);
     return;
@@ -878,7 +866,7 @@ function renderManageSentencesList() {
     empty.className = 'section-subtitle';
     empty.textContent =
       state.allSentences.length === 0
-        ? 'No random sentences added yet. Use the form on the left to add your first sentence.'
+        ? 'No random sentences added yet.'
         : 'No sentences match your filter.';
     el.sentManageList.appendChild(empty);
     return;
@@ -957,6 +945,9 @@ function renderAll() {
 }
 
 function switchView(viewName) {
+  if (state.activeView === 'library' && viewName !== 'library') {
+    readingLibrary.clearPopups();
+  }
   state.activeView = viewName;
   for (const tab of el.navTabs) {
     const active = tab.dataset.view === viewName;
@@ -967,6 +958,9 @@ function switchView(viewName) {
     const active = name === viewName;
     panel.classList.toggle('is-active', active);
     panel.hidden = !active;
+  }
+  if (viewName === 'library') {
+    readingLibrary.ensureLoaded().catch((err) => showToast(err.message));
   }
 }
 
@@ -1027,8 +1021,7 @@ function resetWordForm() {
   el.phraseForm.reset();
   el.toggleAutoTranslit.checked = state.autoTranslitWord;
   el.adminFormTitle.textContent = 'Add New Word Flashcard';
-  el.btnSubmitPhrase.textContent =
-    state.backendMode === 'github-pages' ? 'Save Word (Stage Draft)' : 'Save Word Flashcard';
+  el.btnSubmitPhrase.textContent = 'Save Word (Stage Draft)';
   el.btnCancelEdit.classList.add('hidden');
   updateWordPreview();
 }
@@ -1043,9 +1036,8 @@ function resetSentenceForm({ preserveCategory = false } = {}) {
   el.sentInputCategory.value = savedCategory;
   el.toggleKeepCategory.checked = state.keepCategoryOnAdd;
   el.toggleSentAutoTranslit.checked = state.autoTranslitSentence;
-  el.sentFormTitle.textContent = 'Add New Sentence for Daily Revision';
-  el.btnSubmitSentence.textContent =
-    state.backendMode === 'github-pages' ? 'Save Sentence (Stage Draft)' : 'Save Sentence';
+  el.sentFormTitle.textContent = 'Add New Sentence';
+  el.btnSubmitSentence.textContent = 'Save Sentence (Stage Draft)';
   el.btnSentCancelEdit.classList.add('hidden');
   renderSentenceCategoryHelpers();
   updateSentencePreview();
@@ -1066,8 +1058,7 @@ function startEditingWord(phrase) {
   el.inputIsFavorite.checked = Boolean(phrase.is_favorite);
 
   el.adminFormTitle.textContent = `Edit Word: ${phrase.word_devanagari}`;
-  el.btnSubmitPhrase.textContent =
-    state.backendMode === 'github-pages' ? 'Update Word Draft' : 'Save Word Changes';
+  el.btnSubmitPhrase.textContent = 'Update Word Draft';
   el.btnCancelEdit.classList.remove('hidden');
   el.formFeedback.classList.add('hidden');
 
@@ -1088,8 +1079,7 @@ function startEditingSentence(sentence) {
   el.sentInputFavorite.checked = Boolean(sentence.is_favorite);
 
   el.sentFormTitle.textContent = `Edit Sentence: ${sentence.sentence_devanagari}`;
-  el.btnSubmitSentence.textContent =
-    state.backendMode === 'github-pages' ? 'Update Sentence Draft' : 'Save Sentence Changes';
+  el.btnSubmitSentence.textContent = 'Update Sentence Draft';
   el.btnSentCancelEdit.classList.remove('hidden');
   el.sentFormFeedback.classList.add('hidden');
 
@@ -1100,7 +1090,7 @@ function startEditingSentence(sentence) {
   el.sentInputDev.focus();
 }
 
-function showFeedbackBox(boxEl, type, message, onStudy = null, studyLabel = 'Study Now →') {
+function showFeedbackBox(boxEl, type, message, onStudy = null, studyLabel = 'Open Card') {
   boxEl.className = `form-feedback ${type === 'success' ? 'is-success' : 'is-error'}`;
   boxEl.replaceChildren();
 
@@ -1177,11 +1167,11 @@ function migrateFavoriteIds(storageKey, idMap) {
   }
 
   if (changed) {
-    localStorage.setItem(STORAGE_KEYS.wordFavorites === storageKey ? STORAGE_KEYS.wordFavorites : STORAGE_KEYS.sentenceFavorites, JSON.stringify(map));
+    localStorage.setItem(storageKey, JSON.stringify(map));
   }
 }
 
-function recomputeGitHubWorkingCollections() {
+function recomputeWorkingCollections() {
   const wordsWithDrafts = applyPendingDraftsLocally(
     state.remotePhrases,
     state.pendingOps,
@@ -1206,13 +1196,6 @@ function recomputeGitHubWorkingCollections() {
 }
 
 function renderDraftsBar() {
-  if (state.backendMode !== 'github-pages') {
-    el.ghDraftsBar.classList.add('hidden');
-    el.navDraftBadge.classList.add('hidden');
-    return;
-  }
-
-  el.ghDraftsBar.classList.remove('hidden');
   const count = state.pendingOps.length;
   const wordCount = state.pendingOps.filter((o) => o.target === 'word').length;
   const sentCount = state.pendingOps.filter((o) => o.target === 'sentence').length;
@@ -1220,9 +1203,9 @@ function renderDraftsBar() {
   if (count === 0) {
     el.ghDraftsBar.classList.remove('has-pending');
     el.navDraftBadge.classList.add('hidden');
-    el.ghDraftsCount.textContent = 'All changes published to GitHub';
+    el.ghDraftsCount.textContent = 'All changes published';
     el.ghDraftsDetail.textContent =
-      'New words, edits, and sentences are staged locally so you can publish multiple changes in 1 single Git commit.';
+      'New words, edits, and sentences queue here in your browser so you can publish everything together in 1 Git commit.';
     el.ghCommitMessage.classList.add('hidden');
     el.btnGhDiscardDrafts.classList.add('hidden');
     el.btnGhPublishBatch.disabled = true;
@@ -1239,7 +1222,7 @@ function renderDraftsBar() {
   el.navDraftBadge.textContent = String(count);
   el.ghDraftsCount.textContent = `${count} unpublished ${count === 1 ? 'change' : 'changes'} (${parts.join(', ')})`;
   el.ghDraftsDetail.textContent =
-    'Ready to study locally right now. Click Publish when finished to commit everything to GitHub at once.';
+    'Ready to study now. Publish when finished to commit all pending updates to GitHub at once.';
   el.ghCommitMessage.classList.remove('hidden');
   el.btnGhDiscardDrafts.classList.remove('hidden');
   el.btnGhDiscardDrafts.textContent = state.pendingDiscardConfirm ? 'Confirm Discard?' : 'Discard Drafts';
@@ -1248,13 +1231,6 @@ function renderDraftsBar() {
 }
 
 function renderGitHubAdminPanel() {
-  if (state.backendMode !== 'github-pages') {
-    el.ghAdminPanel.classList.add('hidden');
-    renderDraftsBar();
-    return;
-  }
-
-  el.ghAdminPanel.classList.remove('hidden');
   el.ghOwner.value = state.ghConfig.owner;
   el.ghRepo.value = state.ghConfig.repo;
   el.ghBranch.value = state.ghConfig.branch || 'main';
@@ -1264,10 +1240,15 @@ function renderGitHubAdminPanel() {
     el.ghStatusPill.className = 'gh-status-pill is-connected';
     el.ghStatusPill.textContent = `Connected: ${state.ghConfig.owner}/${state.ghConfig.repo} (${state.ghConfig.branch})`;
     el.btnGhDisconnect.classList.remove('hidden');
+    el.btnGhToggleConfig.classList.remove('hidden');
+    el.btnGhToggleConfig.textContent = state.ghConfigExpanded ? 'Hide Settings' : 'Settings';
+    el.ghConfigFieldsWrap.classList.toggle('hidden', !state.ghConfigExpanded);
   } else {
     el.ghStatusPill.className = 'gh-status-pill is-disconnected';
-    el.ghStatusPill.textContent = 'Not Connected (Read-Only)';
+    el.ghStatusPill.textContent = 'Not Connected';
     el.btnGhDisconnect.classList.add('hidden');
+    el.btnGhToggleConfig.classList.add('hidden');
+    el.ghConfigFieldsWrap.classList.remove('hidden');
   }
 
   if (!state.editingWordId) {
@@ -1311,11 +1292,12 @@ async function handleConnectGitHub() {
 
     state.ghConfig = nextConfig;
     state.ghConnected = true;
+    state.ghConfigExpanded = false;
     persistGitHubConfig(nextConfig);
 
     state.remotePhrases = rawPhrases;
     state.remoteSentences = rawSentences;
-    recomputeGitHubWorkingCollections();
+    recomputeWorkingCollections();
     syncWordDeck();
     syncSentenceDeck();
     renderAll();
@@ -1324,10 +1306,11 @@ async function handleConnectGitHub() {
     showFeedbackBox(
       activeFeedback,
       'success',
-      `Connected to ${nextConfig.owner}/${nextConfig.repo}. Loaded ${state.remotePhrases.length} live words & ${state.remoteSentences.length} live sentences.`
+      `Connected to ${nextConfig.owner}/${nextConfig.repo}. Loaded ${state.remotePhrases.length} words and ${state.remoteSentences.length} sentences.`
     );
   } catch (error) {
     state.ghConnected = false;
+    state.ghConfigExpanded = true;
     renderGitHubAdminPanel();
     showFeedbackBox(activeFeedback, 'error', error.message);
   } finally {
@@ -1339,6 +1322,7 @@ async function handleConnectGitHub() {
 function handleDisconnectGitHub() {
   state.ghConfig = { ...state.ghConfig, token: '' };
   state.ghConnected = false;
+  state.ghConfigExpanded = true;
   persistGitHubConfig(state.ghConfig);
   renderGitHubAdminPanel();
   showToast('GitHub token removed from this browser.');
@@ -1349,6 +1333,8 @@ async function handlePublishBatch() {
   el.ghBatchFeedback.classList.add('hidden');
 
   if (!state.ghConnected || !state.ghConfig.token) {
+    state.ghConfigExpanded = true;
+    renderGitHubAdminPanel();
     showFeedbackBox(
       el.ghBatchFeedback,
       'error',
@@ -1384,7 +1370,7 @@ async function handlePublishBatch() {
     persistPendingOps(state.pendingOps);
     el.ghCommitMessage.value = '';
 
-    recomputeGitHubWorkingCollections();
+    recomputeWorkingCollections();
     rebuildDeck(state.wordDeck, state.allPhrases);
     rebuildDeck(state.sentenceDeck, state.allSentences);
     renderAll();
@@ -1394,7 +1380,7 @@ async function handlePublishBatch() {
     showFeedbackBox(
       el.ghBatchFeedback,
       'success',
-      `Published ${totalOps} ${totalOps === 1 ? 'change' : 'changes'} in 1 Git commit (${shortSha})! GitHub Pages updates globally in ~30–60s.`
+      `Published ${totalOps} ${totalOps === 1 ? 'change' : 'changes'} in 1 Git commit (${shortSha}). Site updates live in about 30-60s.`
     );
   } catch (error) {
     showFeedbackBox(el.ghBatchFeedback, 'error', error.message);
@@ -1420,53 +1406,39 @@ function handleDiscardDrafts() {
   if (state.editingWordId !== null) resetWordForm();
   if (state.editingSentenceId !== null) resetSentenceForm();
 
-  recomputeGitHubWorkingCollections();
+  recomputeWorkingCollections();
   rebuildDeck(state.wordDeck, state.allPhrases);
   rebuildDeck(state.sentenceDeck, state.allSentences);
   renderAll();
   renderDraftsBar();
   el.ghBatchFeedback.classList.add('hidden');
-  showToast('Discarded unpublished local drafts.');
+  showToast('Discarded unpublished drafts.');
 }
 
-async function toggleCollectionFavorite({ id, listKey, storageKey, apiPrefix, itemKey, labelKey, syncFn }) {
-  try {
-    let updated;
-    if (state.backendMode === 'github-pages') {
-      const target = state[listKey].find((item) => item.id === id);
-      if (!target) return;
-      const nextFav = !target.is_favorite;
-      saveFavoriteOverride(storageKey, id, nextFav);
-      updated = { ...target, is_favorite: nextFav };
-    } else {
-      const res = await apiFetch(`${apiPrefix}/${id}/favorite`, {
-        method: 'PATCH',
-        body: JSON.stringify({}),
-      });
-      updated = res[itemKey];
-    }
+function toggleCollectionFavorite({ id, listKey, storageKey, labelKey, syncFn }) {
+  const target = state[listKey].find((item) => item.id === id);
+  if (!target) return;
 
-    const idx = state[listKey].findIndex((item) => item.id === id);
-    if (idx !== -1) state[listKey][idx] = updated;
-    syncFn();
-    renderAll();
+  const nextFav = !target.is_favorite;
+  saveFavoriteOverride(storageKey, id, nextFav);
+  const updated = { ...target, is_favorite: nextFav };
 
-    const label = updated[labelKey];
-    showToast(
-      updated.is_favorite ? `★ Added "${label}" to Favorites` : `Removed "${label}" from Favorites`
-    );
-  } catch (error) {
-    showToast(error.message);
-  }
+  const idx = state[listKey].findIndex((item) => item.id === id);
+  if (idx !== -1) state[listKey][idx] = updated;
+  syncFn();
+  renderAll();
+
+  const label = updated[labelKey];
+  showToast(
+    updated.is_favorite ? `Added "${label}" to Favorites` : `Removed "${label}" from Favorites`
+  );
 }
 
 function handleToggleWordFavorite(id) {
-  return toggleCollectionFavorite({
+  toggleCollectionFavorite({
     id,
     listKey: 'allPhrases',
     storageKey: STORAGE_KEYS.wordFavorites,
-    apiPrefix: './api/phrases',
-    itemKey: 'phrase',
     labelKey: 'word_devanagari',
     syncFn: () => {
       if (state.wordDeck.mode === 'favorites') syncWordDeck();
@@ -1475,12 +1447,10 @@ function handleToggleWordFavorite(id) {
 }
 
 function handleToggleSentenceFavorite(id) {
-  return toggleCollectionFavorite({
+  toggleCollectionFavorite({
     id,
     listKey: 'allSentences',
     storageKey: STORAGE_KEYS.sentenceFavorites,
-    apiPrefix: './api/sentences',
-    itemKey: 'sentence',
     labelKey: 'sentence_devanagari',
     syncFn: () => {
       if (state.sentenceDeck.mode === 'favorites') syncSentenceDeck();
@@ -1488,7 +1458,7 @@ function handleToggleSentenceFavorite(id) {
   });
 }
 
-async function deleteCollectionItem({
+function deleteCollectionItem({
   id,
   listKey,
   targetName,
@@ -1496,7 +1466,6 @@ async function deleteCollectionItem({
   editingKey,
   label,
   labelKey,
-  apiPrefix,
   storageKey,
   resetFn,
   syncFn,
@@ -1508,43 +1477,32 @@ async function deleteCollectionItem({
     return;
   }
 
-  try {
-    if (state.backendMode === 'github-pages') {
-      const target = state[listKey].find((item) => item.id === id);
-      state.pendingOps = enqueueDraftOp(state.pendingOps, {
-        target: targetName,
-        type: 'delete',
-        id,
-        label: target?.[labelKey] || String(id),
-      });
-      state.pendingDiscardConfirm = false;
-      persistPendingOps(state.pendingOps);
-      if (id < 0) {
-        const favMap = loadSavedFavoritesMap(storageKey);
-        if (Object.prototype.hasOwnProperty.call(favMap, String(id))) {
-          delete favMap[String(id)];
-          localStorage.setItem(storageKey, JSON.stringify(favMap));
-        }
-      }
-      recomputeGitHubWorkingCollections();
-      renderDraftsBar();
-    } else {
-      await apiFetch(`${apiPrefix}/${id}`, { method: 'DELETE' });
-      state[listKey] = state[listKey].filter((item) => item.id !== id);
-    }
+  const target = state[listKey].find((item) => item.id === id);
+  state.pendingOps = enqueueDraftOp(state.pendingOps, {
+    target: targetName,
+    type: 'delete',
+    id,
+    label: target?.[labelKey] || String(id),
+  });
+  state.pendingDiscardConfirm = false;
+  persistPendingOps(state.pendingOps);
 
-    state[pendingKey] = null;
-    if (state[editingKey] === id) resetFn();
-    syncFn();
-    renderAll();
-    showToast(
-      state.backendMode === 'github-pages'
-        ? `${label} deletion staged locally. Publish when ready.`
-        : `${label} deleted.`
-    );
-  } catch (error) {
-    showToast(error.message);
+  if (id < 0) {
+    const favMap = loadSavedFavoritesMap(storageKey);
+    if (Object.prototype.hasOwnProperty.call(favMap, String(id))) {
+      delete favMap[String(id)];
+      localStorage.setItem(storageKey, JSON.stringify(favMap));
+    }
   }
+
+  recomputeWorkingCollections();
+  renderDraftsBar();
+
+  state[pendingKey] = null;
+  if (state[editingKey] === id) resetFn();
+  syncFn();
+  renderAll();
+  showToast(`${label} deletion staged in browser drafts. Publish when ready.`);
 }
 
 function handleDeleteWord(id) {
@@ -1554,9 +1512,8 @@ function handleDeleteWord(id) {
     targetName: 'word',
     pendingKey: 'pendingDeleteWordId',
     editingKey: 'editingWordId',
-    label: 'Word Flashcard',
+    label: 'Word flashcard',
     labelKey: 'word_devanagari',
-    apiPrefix: './api/phrases',
     storageKey: STORAGE_KEYS.wordFavorites,
     resetFn: resetWordForm,
     syncFn: () => syncWordDeck(),
@@ -1573,7 +1530,6 @@ function handleDeleteSentence(id) {
     editingKey: 'editingSentenceId',
     label: 'Sentence',
     labelKey: 'sentence_devanagari',
-    apiPrefix: './api/sentences',
     storageKey: STORAGE_KEYS.sentenceFavorites,
     resetFn: () => resetSentenceForm(),
     syncFn: () => syncSentenceDeck(),
@@ -1581,7 +1537,7 @@ function handleDeleteSentence(id) {
   });
 }
 
-async function handleWordSubmit(event) {
+function handleWordSubmit(event) {
   event.preventDefault();
   if (state.isSaving) return;
   el.formFeedback.classList.add('hidden');
@@ -1600,90 +1556,40 @@ async function handleWordSubmit(event) {
   try {
     validateClientPhrasePayload(payload);
 
-    if (state.backendMode === 'github-pages') {
-      const wasEditing = state.editingWordId !== null;
-      const itemId = wasEditing
-        ? state.editingWordId
-        : getNextDraftTempId(state.pendingOps, state.allPhrases);
+    const wasEditing = state.editingWordId !== null;
+    const itemId = wasEditing
+      ? state.editingWordId
+      : getNextDraftTempId(state.pendingOps, state.allPhrases);
 
-      state.pendingOps = enqueueDraftOp(state.pendingOps, {
-        target: 'word',
-        type: wasEditing ? 'update' : 'create',
-        id: itemId,
-        payload,
-        label: payload.word_devanagari,
-      });
-      state.pendingDiscardConfirm = false;
-      persistPendingOps(state.pendingOps);
-      saveFavoriteOverride(STORAGE_KEYS.wordFavorites, itemId, payload.is_favorite);
-      recomputeGitHubWorkingCollections();
-      syncWordDeck(wasEditing ? null : itemId);
-      renderAll();
-      renderDraftsBar();
+    state.pendingOps = enqueueDraftOp(state.pendingOps, {
+      target: 'word',
+      type: wasEditing ? 'update' : 'create',
+      id: itemId,
+      payload,
+      label: payload.word_devanagari,
+    });
+    state.pendingDiscardConfirm = false;
+    persistPendingOps(state.pendingOps);
+    saveFavoriteOverride(STORAGE_KEYS.wordFavorites, itemId, payload.is_favorite);
+    recomputeWorkingCollections();
+    syncWordDeck(wasEditing ? null : itemId);
+    renderAll();
+    renderDraftsBar();
 
-      showFeedbackBox(
-        el.formFeedback,
-        'success',
-        `${wasEditing ? 'Updated' : 'Staged'} "${payload.word_devanagari}" locally (${state.pendingOps.length} pending). Publish all changes in 1 commit above when ready.`,
-        () => openSpecificFlashcard(itemId),
-        'Study Word →'
-      );
-      resetWordForm();
-      return;
-    }
-
-    state.isSaving = true;
-    el.btnSubmitPhrase.disabled = true;
-    if (state.editingWordId) {
-      const { phrase } = await apiFetch(`./api/phrases/${state.editingWordId}`, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-      const idx = state.allPhrases.findIndex((p) => p.id === phrase.id);
-      if (idx !== -1) state.allPhrases[idx] = phrase;
-      syncWordDeck();
-      renderAll();
-      showFeedbackBox(
-        el.formFeedback,
-        'success',
-        `Updated "${phrase.word_devanagari}" successfully.`,
-        () => openSpecificFlashcard(phrase.id),
-        'Study Word →'
-      );
-      resetWordForm();
-    } else {
-      const { phrase } = await apiFetch('./api/phrases', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      state.allPhrases.push(phrase);
-      syncWordDeck(phrase.id);
-      renderAll();
-      showFeedbackBox(
-        el.formFeedback,
-        'success',
-        `Added "${phrase.word_devanagari}" to Word Flashcards & Alphabetical Index.`,
-        () => openSpecificFlashcard(phrase.id),
-        'Study Word →'
-      );
-      resetWordForm();
-    }
+    showFeedbackBox(
+      el.formFeedback,
+      'success',
+      `${wasEditing ? 'Updated' : 'Staged'} "${payload.word_devanagari}" as a browser draft (${state.pendingOps.length} pending). Publish all changes in 1 commit above when ready.`,
+      () => openSpecificFlashcard(itemId),
+      'Study Word →'
+    );
+    resetWordForm();
   } catch (error) {
     showFeedbackBox(el.formFeedback, 'error', error.message);
-  } finally {
-    state.isSaving = false;
-    el.btnSubmitPhrase.disabled = false;
-    if (!state.editingWordId) {
-      el.btnSubmitPhrase.textContent =
-        state.backendMode === 'github-pages' ? 'Save Word (Stage Draft)' : 'Save Word Flashcard';
-    } else {
-      el.btnSubmitPhrase.textContent =
-        state.backendMode === 'github-pages' ? 'Update Word Draft' : 'Save Word Changes';
-    }
   }
 }
 
-async function handleSentenceSubmit(event) {
+function handleSentenceSubmit(event) {
   event.preventDefault();
   if (state.isSaving) return;
   el.sentFormFeedback.classList.add('hidden');
@@ -1699,86 +1605,36 @@ async function handleSentenceSubmit(event) {
   try {
     validateClientSentencePayload(payload);
 
-    if (state.backendMode === 'github-pages') {
-      const wasEditing = state.editingSentenceId !== null;
-      const itemId = wasEditing
-        ? state.editingSentenceId
-        : getNextDraftTempId(state.pendingOps, state.allSentences);
+    const wasEditing = state.editingSentenceId !== null;
+    const itemId = wasEditing
+      ? state.editingSentenceId
+      : getNextDraftTempId(state.pendingOps, state.allSentences);
 
-      state.pendingOps = enqueueDraftOp(state.pendingOps, {
-        target: 'sentence',
-        type: wasEditing ? 'update' : 'create',
-        id: itemId,
-        payload,
-        label: payload.sentence_devanagari,
-      });
-      state.pendingDiscardConfirm = false;
-      persistPendingOps(state.pendingOps);
-      saveFavoriteOverride(STORAGE_KEYS.sentenceFavorites, itemId, payload.is_favorite);
-      recomputeGitHubWorkingCollections();
-      syncSentenceDeck(wasEditing ? null : itemId);
-      renderAll();
-      renderDraftsBar();
+    state.pendingOps = enqueueDraftOp(state.pendingOps, {
+      target: 'sentence',
+      type: wasEditing ? 'update' : 'create',
+      id: itemId,
+      payload,
+      label: payload.sentence_devanagari,
+    });
+    state.pendingDiscardConfirm = false;
+    persistPendingOps(state.pendingOps);
+    saveFavoriteOverride(STORAGE_KEYS.sentenceFavorites, itemId, payload.is_favorite);
+    recomputeWorkingCollections();
+    syncSentenceDeck(wasEditing ? null : itemId);
+    renderAll();
+    renderDraftsBar();
 
-      showFeedbackBox(
-        el.sentFormFeedback,
-        'success',
-        `${wasEditing ? 'Updated' : 'Staged'} sentence locally (${state.pendingOps.length} pending). Publish all changes in 1 commit above when ready.`,
-        () => openSpecificSentence(itemId),
-        'Revise Sentence →'
-      );
-      resetSentenceForm({ preserveCategory: !wasEditing });
-      return;
-    }
-
-    state.isSaving = true;
-    el.btnSubmitSentence.disabled = true;
-    if (state.editingSentenceId) {
-      const { sentence } = await apiFetch(`./api/sentences/${state.editingSentenceId}`, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-      const idx = state.allSentences.findIndex((s) => s.id === sentence.id);
-      if (idx !== -1) state.allSentences[idx] = sentence;
-      syncSentenceDeck();
-      renderAll();
-      showFeedbackBox(
-        el.sentFormFeedback,
-        'success',
-        `Updated sentence "${sentence.sentence_devanagari}" successfully.`,
-        () => openSpecificSentence(sentence.id),
-        'Revise Sentence →'
-      );
-      resetSentenceForm();
-    } else {
-      const { sentence } = await apiFetch('./api/sentences', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      state.allSentences.push(sentence);
-      syncSentenceDeck(sentence.id);
-      renderAll();
-      showFeedbackBox(
-        el.sentFormFeedback,
-        'success',
-        `Added "${sentence.sentence_devanagari}" to Random Sentences.`,
-        () => openSpecificSentence(sentence.id),
-        'Revise Sentence →'
-      );
-      resetSentenceForm({ preserveCategory: true });
-    }
+    showFeedbackBox(
+      el.sentFormFeedback,
+      'success',
+      `${wasEditing ? 'Updated' : 'Staged'} sentence as a browser draft (${state.pendingOps.length} pending). Publish all changes in 1 commit above when ready.`,
+      () => openSpecificSentence(itemId),
+      'Revise Sentence →'
+    );
+    resetSentenceForm({ preserveCategory: !wasEditing });
   } catch (error) {
     showFeedbackBox(el.sentFormFeedback, 'error', error.message);
-  } finally {
-    state.isSaving = false;
-    el.btnSubmitSentence.disabled = false;
-    if (!state.editingSentenceId) {
-      el.btnSubmitSentence.textContent =
-        state.backendMode === 'github-pages' ? 'Save Sentence (Stage Draft)' : 'Save Sentence';
-    } else {
-      el.btnSubmitSentence.textContent =
-        state.backendMode === 'github-pages' ? 'Update Sentence Draft' : 'Save Sentence Changes';
-    }
   }
 }
 
@@ -1810,7 +1666,7 @@ function bindCardDeckInteractions({
 
   const next = () => {
     const { wrapped } = advanceDeck(deck);
-    if (wrapped) showToast('Completed full shuffled round — deck reshuffled!');
+    if (wrapped) showToast('Round complete, deck reshuffled.');
     renderFn();
   };
 
@@ -1839,7 +1695,7 @@ function bindCardDeckInteractions({
     deck.index = 0;
     deck.isFlipped = false;
     renderFn();
-    showToast('Deck shuffled!');
+    showToast('Deck shuffled.');
   });
 
   cardEl.addEventListener('click', (e) => {
@@ -2023,6 +1879,10 @@ function bindEvents() {
   // GitHub config & batch publishing
   el.btnGhConnect.addEventListener('click', handleConnectGitHub);
   el.btnGhDisconnect.addEventListener('click', handleDisconnectGitHub);
+  el.btnGhToggleConfig.addEventListener('click', () => {
+    state.ghConfigExpanded = !state.ghConfigExpanded;
+    renderGitHubAdminPanel();
+  });
   el.btnGhPublishBatch.addEventListener('click', handlePublishBatch);
   el.btnGhDiscardDrafts.addEventListener('click', handleDiscardDrafts);
 
@@ -2045,7 +1905,7 @@ function bindEvents() {
     state.manualWordKanTouched = false;
     state.manualExampleKanTouched = false;
     updateWordPreview();
-    showToast('Kannada script transliterated from Devanagari.');
+    showToast('Kannada script updated from Devanagari.');
   });
   el.inputWordDev.addEventListener('input', () => {
     if (state.autoTranslitWord && !state.manualWordKanTouched) {
@@ -2100,7 +1960,7 @@ function bindEvents() {
     el.sentInputKan.value = devanagariToKannada(el.sentInputDev.value);
     state.manualSentKanTouched = false;
     updateSentencePreview();
-    showToast('Kannada script transliterated from Devanagari.');
+    showToast('Kannada script updated from Devanagari.');
   });
   el.sentInputDev.addEventListener('input', () => {
     if (state.autoTranslitSentence && !state.manualSentKanTouched) {
@@ -2124,7 +1984,7 @@ function bindEvents() {
     renderManageSentencesList();
   });
 
-  // Global keyboard shortcuts for Word Flashcards and Random Sentences
+  // Keyboard shortcuts for Word Flashcards and Random Sentences
   document.addEventListener('keydown', (e) => {
     if (state.activeView !== 'flashcards' && state.activeView !== 'sentences') return;
     const tag = document.activeElement?.tagName;
@@ -2154,24 +2014,6 @@ function bindEvents() {
   });
 }
 
-async function detectBackendMode() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('mode') === 'static') {
-    return 'github-pages';
-  }
-  try {
-    const res = await fetch('./api/health', { cache: 'no-store' });
-    const ct = res.headers.get('content-type') || '';
-    if (!res.ok || !ct.includes('application/json')) {
-      return 'github-pages';
-    }
-    const data = await res.json();
-    return data && data.ok ? 'api' : 'github-pages';
-  } catch {
-    return 'github-pages';
-  }
-}
-
 async function fetchStaticJsonArray(relativePath) {
   const res = await fetch(`${relativePath}?v=${Date.now()}`, { cache: 'no-store' });
   if (res.status === 404) return [];
@@ -2183,57 +2025,47 @@ async function fetchStaticJsonArray(relativePath) {
 async function init() {
   bindEvents();
   try {
-    state.backendMode = await detectBackendMode();
+    state.ghConfig = loadSavedGitHubConfig();
+    state.pendingOps = loadPendingOps();
 
-    if (state.backendMode === 'api') {
-      renderGitHubAdminPanel();
-      const [phrasesRes, sentencesRes] = await Promise.all([
-        apiFetch('./api/phrases?sort=sanskrit'),
-        apiFetch('./api/sentences'),
-      ]);
-      state.allPhrases = phrasesRes.phrases || [];
-      state.allSentences = sentencesRes.sentences || [];
-    } else {
-      state.ghConfig = loadSavedGitHubConfig();
-      state.pendingOps = loadPendingOps();
+    let loadedPhrases = null;
+    let loadedSentences = null;
 
-      let loadedPhrases = null;
-      let loadedSentences = null;
-
-      if (state.ghConfig.token && state.ghConfig.owner && state.ghConfig.repo) {
-        try {
-          const [phrasesLive, sentencesLive] = await Promise.all([
-            fetchRepoJsonFromGitHub(state.ghConfig, state.ghConfig.filePath),
-            fetchRepoJsonFromGitHub(state.ghConfig, state.ghConfig.sentencesPath, fetch, {
-              allowMissing: true,
-            }),
-          ]);
-          loadedPhrases = phrasesLive.items;
-          loadedSentences = sentencesLive.items;
-          state.ghConnected = true;
-        } catch {
-          state.ghConnected = false;
-        }
+    if (state.ghConfig.token && state.ghConfig.owner && state.ghConfig.repo) {
+      try {
+        const [phrasesLive, sentencesLive] = await Promise.all([
+          fetchRepoJsonFromGitHub(state.ghConfig, state.ghConfig.filePath),
+          fetchRepoJsonFromGitHub(state.ghConfig, state.ghConfig.sentencesPath, fetch, {
+            allowMissing: true,
+          }),
+        ]);
+        loadedPhrases = phrasesLive.items;
+        loadedSentences = sentencesLive.items;
+        state.ghConnected = true;
+        state.ghConfigExpanded = false;
+      } catch {
+        state.ghConnected = false;
+        state.ghConfigExpanded = true;
       }
-
-      if (!loadedPhrases) {
-        loadedPhrases = await fetchStaticJsonArray('./data/phrases.json');
-      }
-      if (!loadedSentences) {
-        loadedSentences = await fetchStaticJsonArray('./data/sentences.json');
-      }
-
-      state.remotePhrases = loadedPhrases;
-      state.remoteSentences = loadedSentences;
-      recomputeGitHubWorkingCollections();
-      renderGitHubAdminPanel();
     }
+
+    if (!loadedPhrases) {
+      loadedPhrases = await fetchStaticJsonArray('./data/phrases.json');
+    }
+    if (!loadedSentences) {
+      loadedSentences = await fetchStaticJsonArray('./data/sentences.json');
+    }
+
+    state.remotePhrases = loadedPhrases;
+    state.remoteSentences = loadedSentences;
+    recomputeWorkingCollections();
+    renderGitHubAdminPanel();
 
     rebuildDeck(state.wordDeck, state.allPhrases);
     rebuildDeck(state.sentenceDeck, state.allSentences);
     renderAll();
   } catch (error) {
-    showToast(`Failed to load data: ${error.message}`);
+    showToast(`Failed to load study data: ${error.message}`);
   }
 }
 

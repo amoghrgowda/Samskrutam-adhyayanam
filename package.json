@@ -1,12 +1,9 @@
 {
   "name": "samskrutham-adhyayanam",
   "version": "1.0.0",
-  "description": "Sanskrit learning website with random flashcards, favorites, alphabetical directory, Kannada transliteration, and admin studio.",
+  "description": "Sanskrit study site with flashcards, alphabetical word index, sentence revision, Amarahasa reading library, and repository publishing studio.",
   "type": "module",
-  "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
     "test": "node --test tests/*.test.js"
   },
   "engines": {

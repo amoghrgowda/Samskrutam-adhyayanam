@@ -47,7 +47,7 @@ test('detectGitHubPagesRepo detects project and root GitHub Pages URLs', () => {
     sentencesPath: 'public/data/sentences.json',
   });
 
-  assert.deepEqual(detectGitHubPagesRepo('127.0.0.1', '/'), {
+  assert.deepEqual(detectGitHubPagesRepo('example.com', '/'), {
     owner: '',
     repo: '',
     branch: 'main',
