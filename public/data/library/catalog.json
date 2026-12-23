@@ -79,14 +79,14 @@
       "slug": "shiksha",
       "title": "śikṣā",
       "stats": "5 books, 3675 total words",
-      "descriptionHtml": "<p>Traditional Sanskrit education starts with <dfn>phonetics</dfn>, the study of speech sounds and how to pronounce them. The books in this series introduce and describe the various Sanskrit sounds in traditional terms.</p><p>Due to their technical content, these books may be difficult to understand. We recommend them only to readers who are very interested in Sanskrit phonetics and grammar. </p>",
+      "descriptionHtml": "<p>Traditional Sanskrit education begins with <dfn>phonetics</dfn>, the study of speech sounds and pronunciation. These texts introduce Sanskrit sounds and sandhi rules in traditional terms, suited to readers interested in grammar and phonetics.</p>",
       "books": [
         {
           "slug": "01-varnah",
           "order": 1,
           "title": "varṇāḥ",
           "stats": "15 unique words (411 total)",
-          "descriptionHtml": "<p>Sanskrit has many different sounds. Read this book to learn more about these sounds and what they are called. </p>",
+          "descriptionHtml": "<p>An introduction to Sanskrit speech sounds and their traditional names.</p>",
           "chapterCount": 5,
           "dataPath": "./data/library/shiksha/01-varnah.json"
         },
@@ -113,7 +113,7 @@
           "order": 4,
           "title": "sthānāni",
           "stats": "27 unique words (809 total)",
-          "descriptionHtml": "<p>How are the different Sanskrit sounds pronounced? Read this book to learn more about the different parts of the mouth and face that we use to pronounce Sanskrit sounds. </p>",
+          "descriptionHtml": "<p>How Sanskrit sounds are articulated across different parts of the mouth and throat.</p>",
           "chapterCount": 9,
           "dataPath": "./data/library/shiksha/04-sthanani.json"
         },
@@ -132,7 +132,7 @@
       "slug": "katha",
       "title": "kathāḥ",
       "stats": "1 book, 960 total words",
-      "descriptionHtml": "<p>Stories from Sanskrit's rich traditions of folklore. These fables about the wise conduct of everyday life, and the perils of foolish living, have delighted and protected their readers for millennia.</p><p>Our series adapts stories from several traditional works, including the <cite>Panchatantra</cite>, the <cite>Hitopadesha</cite>, and the <cite>Kathasaritsagara</cite>. </p>",
+      "descriptionHtml": "<p>Stories from Sanskrit's traditions of folklore and fables on practical conduct, adapted from classic collections including the <cite>Panchatantra</cite>.</p>",
       "books": [
         {
           "slug": "01-p-mitrabheda",
@@ -149,7 +149,7 @@
       "slug": "ramayana",
       "title": "rāmāyaṇam",
       "stats": "10 books, 17008 total words",
-      "descriptionHtml": "<p>The <cite>Ramayana</cite> tells the story of Rama: his divine birth, his exile to the forest, and his journey to save his wife Sita from the mighty demon king of Lanka. Our retelling of one of the foundational works of Indian literature simplifies the language of the original while preserving its core narrative.</p><p>Our first three books introduce the <cite>Ramayana</cite>'s characters, setting, and basic plot. Then, we simply tell the story from start to finish. By the end, you'll understand why readers the world over have fallen in love with this enchanting tale.</p><p><em>We are currently about 20% through the story. Please subscribe to our mailing list or Twitter account for updates.</em></p>",
+      "descriptionHtml": "<p>The <cite>Ramayana</cite> tells the story of Rama: his divine birth, his exile to the forest, and his journey to save his wife Sita from the mighty demon king of Lanka, retold in simplified Sanskrit while preserving its core narrative.</p>",
       "books": [
         {
           "slug": "01-ramah-kah",
@@ -174,7 +174,7 @@
           "order": 3,
           "title": "rāmaḥ kva gacchati?",
           "stats": "27 unique words (1783 total)",
-          "descriptionHtml": "<p>What is the <cite>Ramayana</cite> about? Our book summarizes the <cite>Ramayana</cite>'s main story. The last chapter summarizes a later addition called the Uttara Kanda. </p>",
+          "descriptionHtml": "<p>A summary of the <cite>Ramayana</cite>'s main story, with a final chapter covering the Uttara Kanda.</p>",
           "chapterCount": 8,
           "dataPath": "./data/library/ramayana/03-ramah-kva-gacchati.json"
         },
@@ -183,7 +183,7 @@
           "order": 4,
           "title": "mahān yajñaḥ",
           "stats": "37 unique words (3107 total)",
-          "descriptionHtml": "<p>Our story begins in Ayodhya. Ayodhya is a great and beautiful city, but King Dasharatha is an unhappy man. One day, he thinks of a way to realize his heart's desire. </p>",
+          "descriptionHtml": "<p>The story begins in Ayodhya. Ayodhya is a great and beautiful city, but King Dasharatha is an unhappy man. One day, he thinks of a way to realize his heart's desire.</p>",
           "chapterCount": 17,
           "dataPath": "./data/library/ramayana/04-mahan-yajnah.json"
         },
@@ -247,7 +247,7 @@
       "slug": "bg",
       "title": "bhagavadgītā",
       "stats": "6 books, 6023 total words",
-      "descriptionHtml": "<p>A horrific war is about to begin. As Arjuna surveys the battlefield and sees his friends and kinsmen on both sides, he loses the will to fight and collapses. So begins the <cite>Bhagavad Gita</cite>, one of the most profound conversations in Sanskrit literature and one of the most important works in Hindu thought.</p><p>We present the <cite>Gita</cite> at four levels of difficulty, so that you can choose the level that's right for you. Level 1 is great for beginners, and Level 4 contains the original verses. </p>",
+      "descriptionHtml": "<p>A horrific war is about to begin. As Arjuna surveys the battlefield and sees his friends and kinsmen on both sides, he loses the will to fight and collapses. So begins the <cite>Bhagavad Gita</cite>, one of the most profound dialogues in Sanskrit literature.</p><p>Chapters 1 and 2 are arranged in four levels of difficulty, from simplified prose (Level 1) to the original verses (Level 4).</p>",
       "books": [
         {
           "slug": "01-arjunah-kah",

@@ -142,6 +142,24 @@ test('Seed data phrases.json and sentences.json preserve 0 default favorites', (
   assert.equal(sentences.some((s) => s.is_favorite), false);
 });
 
+test('Library descriptions contain no third-party site promos or progress blurbs', () => {
+  const catalogRaw = fs.readFileSync(path.join(LIBRARY_DIR, 'catalog.json'), 'utf8');
+  const forbiddenPromos = [
+    'mailing list',
+    'Twitter',
+    'subscribe to our',
+    '20% through',
+    'world over have fallen',
+    'Our first three books',
+    'Our series adapts',
+    'We recommend them only',
+    'We present the',
+  ];
+  for (const snippet of forbiddenPromos) {
+    assert.equal(catalogRaw.includes(snippet), false, `Found out-of-place snippet "${snippet}" in catalog.json`);
+  }
+});
+
 test('Repository contains zero em dashes and zero local-deployment artifacts', () => {
   assert.equal(fs.existsSync(path.join(ROOT_DIR, 'src')), false);
   assert.equal(fs.existsSync(path.join(ROOT_DIR, 'data')), false);
